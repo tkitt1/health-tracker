@@ -31,15 +31,20 @@ const SHEET_NAME = 'Daily Tracker';
 const HEADERS = [
   'date', 'pushups', 'squats', 'pullups', 'dips', 'deadhang_sec', 'kettlebell_rounds', 'sprints', 'jumprope',
   'bike_min', 'bike_km', 'run_min', 'run_km', 'walk_min', 'walk_km', 'swim_min', 'swim_m',
-  'coffee', 'creatine', 'protein', 'carbs', 'calories', 'fat', 'fiber', 'sugar', 'sodium', 'work_periods', 'work_minutes', 'work_start', 'work_end', 'meditation_min', 'reading_min', 'journal_am', 'journal_pm', 'sleep_time',
-  'weight_kg', 'vo2max', 'hrv_ms', 'resting_hr', 'resp_rate', 'sleep_score', 'body_fat_pct', 'blood_pressure', 'mood'
+  'coffee', 'creatine', 'protein', 'carbs', 'calories', 'fat', 'fiber', 'sugar', 'sodium', 'work_periods', 'work_minutes', 'work_start', 'work_end', 'meditation_min', 'reading_min', 'journal_am', 'journal_pm',
+  'weight_kg', 'vo2max', 'hrv_ms', 'resting_hr', 'sleep_score', 'body_fat_pct', 'blood_pressure', 'mood',
+  // New columns go at the END only — existing sheets keep their column positions.
+  'sleep_time', 'resp_rate'
 ];
 
 function appendDailyTotals() {
   const tz = Session.getScriptTimeZone();
+  // Re-write yesterday too: last night's bedtime (sleep_time) is imported the next
+  // morning onto the previous evening's record, after that row was first written.
+  const yesterdayKey = Utilities.formatDate(new Date(Date.now() - 864e5), tz, 'yyyy-MM-dd');
+  writeRow_(yesterdayKey, fetchDay_(yesterdayKey));
   const dateKey = Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd');
-  const day = fetchDay_(dateKey);
-  writeRow_(dateKey, day);
+  writeRow_(dateKey, fetchDay_(dateKey));
 }
 
 function fetchDay_(dateKey) {
@@ -70,7 +75,8 @@ function writeRow_(dateKey, d) {
   let sh = ss.getSheetByName(SHEET_NAME);
   if (!sh) sh = ss.insertSheet(SHEET_NAME);
   sh.getRange('A:A').setNumberFormat('@'); // keep dates as text so matching works
-  if (sh.getLastRow() === 0) sh.appendRow(HEADERS);
+  // Always (re)write the header row so newly added columns get their labels.
+  sh.getRange(1, 1, 1, HEADERS.length).setValues([HEADERS]);
 
   const vals = [
     dateKey,
@@ -85,16 +91,17 @@ function writeRow_(dateKey, d) {
     Math.floor((Number(d.timer_total_work) || 0) / 60),
     d.work_started_at ? Utilities.formatDate(new Date(d.work_started_at), Session.getScriptTimeZone(), 'h:mm a') : '',
     d.work_ended_at ? Utilities.formatDate(new Date(d.work_ended_at), Session.getScriptTimeZone(), 'h:mm a') : '',
-    sum_(d.meditation), sum_(d.reading), d.journal_am ? 'yes' : '', d.journal_pm ? 'yes' : '', d.sleep_time || '',
+    sum_(d.meditation), sum_(d.reading), d.journal_am ? 'yes' : '', d.journal_pm ? 'yes' : '',
     (Array.isArray(d.weight) && d.weight.length) ? d.weight[d.weight.length - 1].v : '',
     (Array.isArray(d.vo2max) && d.vo2max.length) ? d.vo2max[d.vo2max.length - 1].v : '',
     (Array.isArray(d.hrv) && d.hrv.length) ? d.hrv[d.hrv.length - 1].v : '',
     (Array.isArray(d.restinghr) && d.restinghr.length) ? d.restinghr[d.restinghr.length - 1].v : '',
-    (Array.isArray(d.resprate) && d.resprate.length) ? d.resprate[d.resprate.length - 1].v : '',
     (Array.isArray(d.sleep) && d.sleep.length) ? d.sleep[d.sleep.length - 1].v : '',
     (Array.isArray(d.bodyfat) && d.bodyfat.length) ? d.bodyfat[d.bodyfat.length - 1].v : '',
     (Array.isArray(d.bp) && d.bp.length) ? (d.bp[d.bp.length - 1].sys + '/' + d.bp[d.bp.length - 1].dia) : '',
-    (Array.isArray(d.mood) && d.mood.length) ? d.mood[d.mood.length - 1].v : ''
+    (Array.isArray(d.mood) && d.mood.length) ? d.mood[d.mood.length - 1].v : '',
+    d.sleep_time || '',
+    (Array.isArray(d.resprate) && d.resprate.length) ? d.resprate[d.resprate.length - 1].v : ''
   ];
 
   // Update today's row if it already exists, otherwise append.
