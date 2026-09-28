@@ -3573,7 +3573,15 @@
       let t = getTimer();
       let changed = false;
       const today = dateKey(new Date());
-      if (t.day !== today) { t.day = today; t.periods = 0; t.workSeconds = 0; t.periodLog = []; t.dayEnded = false; t.endedPeriods = 0; t.warned5 = false; t.dayStartedAt = 0; changed = true; }
+      if (t.day !== today) {
+        // A timer left running overnight: credit a period that finished on the old
+        // day to THAT day's record, then stop — never carry yesterday's work into today.
+        if (t.running && t.day) {
+          if (t.phase === 'work' && Date.now() >= t.endsAt) { advanceTimer(t); mirrorDailyStats(t); }
+          t.running = false; t.started = false; t.endsAt = 0; t.phase = 'work'; t.remaining = WORK_DURATION;
+        }
+        t.day = today; t.periods = 0; t.workSeconds = 0; t.periodLog = []; t.dayEnded = false; t.endedPeriods = 0; t.warned5 = false; t.dayStartedAt = 0; changed = true;
+      }
       // Self-heal a corrupt/runaway count (>40 periods in a day is physically impossible).
       if ((t.periods || 0) > 40 || (Array.isArray(t.periodLog) && t.periodLog.length > 40)) {
         t.periods = 0; t.workSeconds = 0; t.periodLog = []; t.running = false; t.endsAt = 0; changed = true;
@@ -3667,7 +3675,7 @@
     function displayTimerStats(t, recordedSec, recordedPeriods, liveSec) {
       const ended = t.dayEnded && !t.running && !t.started;
       return ended
-        ? { periods: t.endedPeriods || recordedPeriods || 0, workSec: recordedSec || 0 }
+        ? { periods: t.periods || t.endedPeriods || recordedPeriods || 0, workSec: recordedSec || 0 }
         : { periods: t.periods || 0, workSec: liveSec };
     }
 
@@ -3778,7 +3786,7 @@
       const paused = !t.running && t.started;
       const ended = t.dayEnded && !t.running && !t.started;
       if (phaseEl) {
-        phaseEl.textContent = ended ? `✓ Work day ended — ${t.endedPeriods || 0} period${(t.endedPeriods || 0) === 1 ? '' : 's'}`
+        phaseEl.textContent = ended ? `✓ Work day ended — ${t.periods || t.endedPeriods || 0} period${(t.periods || t.endedPeriods || 0) === 1 ? '' : 's'}`
           : paused ? label + ' · ⏸ PAUSED' : label;
         phaseEl.className = 'timer-phase ' + cls + (paused ? ' paused' : '') + (ended ? ' reached' : '');
       }
@@ -3845,9 +3853,12 @@
       const t = ensurePeriodLog(getTimer());
       if (t.phase === 'work') { // log the period, crediting the minutes actually worked
         const workedSec = Math.max(0, phaseDur('work') - timerRemainingSec(t));
-        t.periodLog.push({ id: genId(), t: Date.now(), mins: Math.round(workedSec / 60) });
-        syncDerived(t);
-        t.phase = (t.periods % PERIODS_BEFORE_LONG === 0) ? 'long-break' : 'short-break';
+        // Skipping a work period you never really started (<1 min) logs nothing.
+        if (workedSec >= 60) {
+          t.periodLog.push({ id: genId(), t: Date.now(), mins: Math.round(workedSec / 60) });
+          syncDerived(t);
+          t.phase = (t.periods % PERIODS_BEFORE_LONG === 0) ? 'long-break' : 'short-break';
+        }
       } else {
         t.phase = 'work';
         t.warned5 = false;
@@ -3869,12 +3880,11 @@
       const mins = Math.floor((t.workSeconds || 0) / 60);
       if (!confirm(`End your work day?\nRecorded for today: ${finalPeriods} work period(s), ${mins} min.`)) return;
       setTodayField('work_ended_at', Date.now()); // work end time = when the day was ended
-      mirrorDailyStats(t); // lock today's total into the per-day record (for the Report/History)
-      // Reset the live counter to zero for the next day; keep the recorded total above.
-      t.periods = 0; t.workSeconds = 0; t.periodLog = [];
+      // Keep today's period log intact: it resets on its own when the date changes.
+      // (Zeroing it here meant a later Start/Reset/edit mirrored 0 over the day's total.)
       t.running = false; t.started = false; t.dayEnded = true; t.endedPeriods = finalPeriods;
       t.phase = 'work'; t.remaining = WORK_DURATION; t.endsAt = 0; t.dayStartedAt = 0;
-      persist('ht_timer', JSON.stringify(t)); // persist WITHOUT mirroring (0 would overwrite the locked total)
+      saveTimer(t);
       refreshTimerUI(t);
     }
 
@@ -3897,7 +3907,7 @@
           </div>`;
         }).join('');
       }
-      html += `<div class="add-row" style="margin-top:14px"><button class="add-btn" onclick="addPeriod()">+ Add 30-min period</button></div>`;
+      html += `<div class="add-row" style="margin-top:14px"><button class="add-btn" onclick="addPeriod()">+ Add ${Math.round(WORK_DURATION / 60)}-min period</button></div>`;
       document.getElementById('periodsBody').innerHTML = html;
     }
     function editPeriodMins(id, val) {

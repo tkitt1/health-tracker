@@ -9,7 +9,7 @@
 function displayTimerStats(t, recordedSec, recordedPeriods, liveSec) {
   const ended = t.dayEnded && !t.running && !t.started;
   return ended
-    ? { periods: t.endedPeriods || recordedPeriods || 0, workSec: recordedSec || 0 }
+    ? { periods: t.periods || t.endedPeriods || recordedPeriods || 0, workSec: recordedSec || 0 }
     : { periods: t.periods || 0, workSec: liveSec };
 }
 
