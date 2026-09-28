@@ -1656,10 +1656,13 @@
     function addCustomMood() {
       const name = (window.prompt('New emotion (you can include an emoji):') || '').trim();
       if (!name) return null;
-      const v = 'c_' + name.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
       const list = getCustomMoods();
       const existing = allMoodOptions().find(o => o.label.toLowerCase() === name.toLowerCase());
       if (existing) return existing.v;
+      // Slug for readability, plus a unique suffix: emoji/non-Latin names slug to
+      // nothing, and two such moods used to collide on the same 'c_' id.
+      const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+      const v = 'c_' + (slug ? slug + '_' : '') + genId();
       list.push({ v, label: name, icon: '🙂' });
       persist('ht_custom_moods', JSON.stringify(list));
       return v;
@@ -2175,6 +2178,16 @@
       return dateKey() === dateKey(new Date());
     }
 
+    // Timestamp for a new entry on the VIEWED day: now if that's today, otherwise
+    // the viewed date at the current clock time (so back-filled entries land on
+    // the right day for routines, "last coffee", and "as of" times).
+    function entryTime() {
+      if (isToday()) return Date.now();
+      const n = new Date(), d = new Date(currentDate);
+      d.setHours(n.getHours(), n.getMinutes(), n.getSeconds(), 0);
+      return d.getTime();
+    }
+
     function getData() {
       const key = 'ht_' + dateKey();
       const raw = localStorage.getItem(key);
@@ -2256,7 +2269,11 @@
         if (Array.isArray(v)) return v.length > 0;
         if (k === 'timer_periods' || k === 'timer_total_work') return (v || 0) > 0;
         if (k === 'workout_notes') return !!(v && String(v).trim());
-        return false;
+        // Scalar-only days (a fast, journal ticks, sleep time, work start/end) count too.
+        if (typeof v === 'boolean') return v;
+        if (typeof v === 'string') return v.trim() !== '';
+        if (typeof v === 'number') return v > 0;
+        return !!(v && typeof v === 'object');
       });
     }
 
@@ -2350,7 +2367,7 @@
       const el = document.getElementById(key + '_in');
       const v = parseFloat(el.value) || 0;
       if (v <= 0) return;
-      const entry = { id: genId(), t: Date.now(), v: round(v) };
+      const entry = { id: genId(), t: entryTime(), v: round(v) };
       const itemEl = document.getElementById(key + '_item_in'); // optional "what you ate" field
       if (itemEl && itemEl.value.trim()) entry.item = itemEl.value.trim();
       const arr = getEntries(key);
@@ -2481,7 +2498,7 @@
       const addTime = minSecToMin(addMin, addSec);
       if (addTime <= 0 && addDist <= 0) return;
       const arr = getEntries(key);
-      arr.push({ id: genId(), t: Date.now(), time: addTime, dist: round(addDist) });
+      arr.push({ id: genId(), t: entryTime(), time: addTime, dist: round(addDist) });
       setEntries(key, arr);
       render();
     }
@@ -2569,8 +2586,10 @@
       renderIF();
     }
     function ifLogFast(dk) {
-      const start = new Date(dk + 'T20:00:00').getTime();
-      setDayFast(dk, { start, end: start + 16 * 3600000, goalH: getIF().goalH || 16 });
+      // Fasts live on the day they ENDED: end at noon on dk, lasting the goal length.
+      const goalH = getIF().goalH || 16;
+      const end = new Date(dk + 'T12:00:00').getTime();
+      setDayFast(dk, { start: end - goalH * 3600000, end, goalH });
       renderIF();
     }
 
@@ -3077,7 +3096,7 @@
     // Record the moment's mood as a timestamped entry (accumulates; never "stuck").
     function logMood(v) {
       const arr = getEntries('mood');
-      arr.push({ id: genId(), t: Date.now(), v });
+      arr.push({ id: genId(), t: entryTime(), v });
       setEntries('mood', arr);
       render();
     }
@@ -3087,7 +3106,7 @@
       const dia = parseFloat(document.getElementById('bp_dia_in').value) || 0;
       if (sys <= 0 && dia <= 0) return;
       const arr = getEntries('bp');
-      arr.push({ id: genId(), t: Date.now(), sys: round(sys), dia: round(dia) });
+      arr.push({ id: genId(), t: entryTime(), sys: round(sys), dia: round(dia) });
       setEntries('bp', arr);
       render();
     }
@@ -3131,7 +3150,7 @@
         renderScanReview(parsed, 'ocr');
       } catch (e) {
         body.innerHTML = '<p class="modal-empty">Couldn’t read that label on-device.<br>' +
-          '<span style="font-size:.8rem">' + (e.message || e) + '</span></p>' +
+          '<span style="font-size:.8rem">' + escapeHtml(e.message || e) + '</span></p>' +
           '<div class="modal-actions" style="margin-top:14px">' +
           '<button class="add-btn" onclick="rescanWithClaude()">🤖 Try Claude</button>' +
           '<button class="btn-skip" onclick="closeScan()">Cancel</button></div>';
@@ -3204,7 +3223,7 @@
         renderScanReview(out, 'claude');
       } catch (e) {
         body.innerHTML = '<p class="modal-empty">Claude couldn’t read it either.<br>' +
-          '<span style="font-size:.8rem">' + (e.message || e) + '</span></p>' +
+          '<span style="font-size:.8rem">' + escapeHtml(e.message || e) + '</span></p>' +
           '<div class="modal-actions" style="margin-top:14px"><button class="btn-skip" onclick="closeScan()">Close</button></div>';
       }
     }
@@ -3251,7 +3270,7 @@
         ? ''
         : `<button class="btn-skip" onclick="rescanWithClaude()" title="More accurate; uses a small amount of API credit">🤖 Re-read with Claude</button>`;
       body.innerHTML = `
-        ${serving ? `<div class="if-meta" style="margin-bottom:6px">Label serving: ${serving}</div>` : ''}
+        ${serving ? `<div class="if-meta" style="margin-bottom:6px">Label serving: ${escapeHtml(serving)}</div>` : ''}
         <div class="if-meta" style="margin-bottom:10px">${sourceNote}</div>
         <div class="scan-row">
           <label class="scan-name">Servings eaten</label>
@@ -3275,7 +3294,7 @@
         const raw = parseFloat(document.getElementById('scan_' + f.k).value);
         if (!isNaN(raw) && raw > 0) {
           const arr = getEntries(f.k);
-          arr.push({ id: genId(), t: Date.now(), v: round(raw * mult) });
+          arr.push({ id: genId(), t: entryTime(), v: round(raw * mult) });
           setEntries(f.k, arr);
           added++;
         }
@@ -3504,7 +3523,11 @@
     function deleteEntry(id) {
       const all = getEntries(modalKey);
       const e = all.find(x => String(x.id) === String(id));
-      const label = (e && e.value != null && e.value !== '') ? ' (' + e.value + ')' : '';
+      // Entries store {v}, cardio {time, dist}, or blood pressure {sys, dia}.
+      const val = !e ? '' : e.v != null ? e.v
+        : e.sys != null ? e.sys + '/' + e.dia
+        : e.time != null ? e.time + ' min' + (e.dist ? ', ' + e.dist : '') : '';
+      const label = val !== '' ? ' (' + val + ')' : '';
       if (!confirm('Delete this entry' + label + '? This can\'t be undone.')) return;
       setEntries(modalKey, all.filter(x => String(x.id) !== String(id)));
       render();
@@ -3731,7 +3754,7 @@
       if (!el) return;
       const cur = getField('work_ended_at', 0) || defaultEndMsForViewedDay();
       el.innerHTML = `<input type="datetime-local" class="timer-edit-input" value="${toLocalInput(cur)}"
-        onchange="setEnd(this.value)" onblur="refreshTimerUI()">`;
+        onchange="setEnd(this.value)" onblur="setTimeout(() => { this.remove(); refreshTimerUI(); }, 0)">`;
       const input = el.querySelector('input');
       if (input) input.focus();
     }
@@ -3810,8 +3833,8 @@
       // Don't clobber an open editor on the 1-second tick.
       if (weEl && !weEl.querySelector('input')) weEl.innerHTML = endStatHtml(endMs, true);
 
-      // After End Day the live counters are zeroed for the next session, so show the
-      // day's final values (endedPeriods + recorded total) instead of 0.
+      // After End Day, show the day's final values (live log, falling back to
+      // endedPeriods + recorded total for timers ended before the log was kept).
       const liveWork = (t.workSeconds || 0) + (t.phase === 'work' ? (total - remaining) : 0);
       const stats = displayTimerStats(t, getTodayField('timer_total_work', 0), getTodayField('timer_periods', 0), liveWork);
       const wpEl = document.getElementById('workPeriods'); if (wpEl) wpEl.textContent = stats.periods;
@@ -4318,6 +4341,9 @@
       set('measures', cnt(MEASURES) + ' logged');
       set('mind', cnt(MIND) + ' logged');
       set('routines', ROUTINES.filter(routineDone).length + '/' + ROUTINES.length + ' done');
+      const o = getIF(), f = getDayFast(dateKey());
+      set('fasting', (isToday() && o.start && !o.end) ? 'fasting · ' + fmtDur(Date.now() - o.start)
+        : f ? 'fasted ' + fmtDur(f.end - f.start) : '');
       // Timer summary follows the viewed day: live counters today, recorded values on past days.
       if (isToday()) {
         const t = getTimer();
@@ -4335,12 +4361,16 @@
     // one; utility passes (sound/ntfy/summaries/collapsed) have no section
     // wrapper, so a missing host there is expected, not a bug.
     function safeRender(name, fn) {
+      const host = document.getElementById('sec-' + name);
+      // Clear any notice from a previous failed render: it shouldn't outlive
+      // recovery, or stack up one per failure.
+      const old = host && host.querySelector(':scope > .render-notice');
+      if (old) old.remove();
       try { fn(); }
       catch (e) {
         console.error('render section "' + name + '" failed', e);
-        const host = document.getElementById('sec-' + name);
         if (host) host.insertAdjacentHTML('afterbegin',
-          '<div class="app-notice" style="display:block">⚠ Couldn\'t load this section.</div>');
+          '<div class="app-notice render-notice" style="display:block">⚠ Couldn\'t load this section.</div>');
       }
     }
 

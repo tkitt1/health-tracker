@@ -62,5 +62,20 @@ sectionNames.forEach(name => {
 eq('buggy lookup failed for "exercise" (proves the bug was real)', findHostBuggy(dom, 'exercise'), null);
 eq('buggy lookup failed for "fasting" (name mismatch: old call site used "if")', findHostBuggy(dom, 'if'), null);
 
+// Bug 3: the notice was inserted into sec-<name>, outside the container the
+// section re-renders, so it outlived recovery and stacked one per failure.
+// Fix: safeRender removes any previous .render-notice before rendering.
+console.log('\nNotice lifecycle:');
+function safeRenderWithNotice(host, fn) {
+  host.notices = host.notices.filter(n => n !== 'render-notice'); // mirrors old.remove()
+  try { fn(); } catch (e) { host.notices.unshift('render-notice'); }
+}
+const host = { notices: [] };
+safeRenderWithNotice(host, () => { throw new Error('x'); });
+safeRenderWithNotice(host, () => { throw new Error('x'); });
+eq('two failures show ONE notice', host.notices.length, 1);
+safeRenderWithNotice(host, () => {});
+eq('recovery clears the notice', host.notices.length, 0);
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
