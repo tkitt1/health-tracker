@@ -1635,6 +1635,7 @@
       { key: 'vo2max', label: 'VO2max', icon: '🫁' },
       { key: 'hrv', label: 'HRV', icon: '💓' },
       { key: 'restinghr', label: 'Resting HR', icon: '❤️' },
+      { key: 'resprate', label: 'Respiratory Rate', icon: '💨' },
       { key: 'sleep', label: 'Sleep Score', icon: '😴' },
       { key: 'bodyfat', label: 'Body Fat', icon: '📊' },
       { key: 'bp', label: 'Blood Pressure', icon: '🩸' },
@@ -1755,7 +1756,12 @@
     }
 
     function metaGet() { try { return JSON.parse(localStorage.getItem('ht_meta') || '{}'); } catch (e) { return {}; } }
-    function metaSet(m) { localStorage.setItem('ht_meta', JSON.stringify(m)); }
+    function metaSet(m) {
+      // Same quota-exceeded risk as the main record write in persist(); guard it
+      // too so a full-storage device doesn't crash the caller (e.g. mid-render).
+      try { localStorage.setItem('ht_meta', JSON.stringify(m)); }
+      catch (e) { console.warn('meta write failed', e); }
+    }
 
     // Central write: mirror every key to localStorage AND the cloud.
     function persist(key, value) {
@@ -1878,7 +1884,7 @@
         // Non-day records (e.g. ht_timer, passkey flag): newest write per key wins.
         if (r && (lv == null || r.ts >= lts)) {
           if (localStorage.getItem(k) !== r.value) pulledChange = true;
-          localStorage.setItem(k, r.value);
+          try { localStorage.setItem(k, r.value); } catch (e) { console.warn('sync write failed for ' + k, e); }
           m[k] = r.ts;
         } else if (lv != null && (!r || lts > r.ts)) {
           const ts = lts || Date.now(); m[k] = ts;
@@ -3014,6 +3020,7 @@
       { key: 'vo2max', label: 'VO2max', icon: '🫁', unit: 'ml/kg/min', step: '0.1' },
       { key: 'hrv', label: 'HRV', icon: '💓', unit: 'ms', step: '1' },
       { key: 'restinghr', label: 'Resting HR', icon: '❤️', unit: 'bpm', step: '1' },
+      { key: 'resprate', label: 'Respiratory Rate', icon: '💨', unit: 'br/min', step: '0.1' },
       { key: 'sleep', label: 'Sleep Score', icon: '😴', unit: 'score', step: '1' },
       { key: 'bodyfat', label: 'Body Fat', icon: '📊', unit: '%', step: '0.1' },
     ];
@@ -4136,8 +4143,8 @@
         'date', 'pushups', 'squats', 'pullups', 'dips', 'deadhang_sec', 'kettlebell_rounds', 'sprints', 'jumprope',
         'bike_min', 'bike_km', 'run_min', 'run_km', 'walk_min', 'walk_km', 'swim_min', 'swim_m',
         'coffee_cups', 'last_coffee', 'creatine_g', 'protein_g', 'protein_items', 'carbs_g', 'calories', 'fat_g', 'fiber_g', 'sugar_g', 'sodium_mg',
-        'work_periods', 'work_minutes', 'work_start', 'work_end', 'meditation_min', 'reading_min', 'journal_am', 'journal_pm',
-        'weight_kg', 'vo2max', 'hrv_ms', 'resting_hr', 'sleep_score', 'body_fat_pct', 'blood_pressure', 'mood', 'workout_notes'
+        'work_periods', 'work_minutes', 'work_start', 'work_end', 'meditation_min', 'reading_min', 'journal_am', 'journal_pm', 'sleep_time',
+        'weight_kg', 'vo2max', 'hrv_ms', 'resting_hr', 'resp_rate', 'sleep_score', 'body_fat_pct', 'blood_pressure', 'mood', 'workout_notes'
       ];
       const lines = [cols.join(',')];
       rows.forEach(r => {
@@ -4153,6 +4160,7 @@
         const vo2Last = lastV(d.vo2max);
         const hrvLast = lastV(d.hrv);
         const restingLast = lastV(d.restinghr);
+        const respLast = lastV(d.resprate);
         const sleepLast = lastV(d.sleep);
         const bodyfatLast = lastV(d.bodyfat);
         const bpArr = d.bp;
@@ -4169,8 +4177,8 @@
           d.timer_periods || 0, Math.floor((d.timer_total_work || 0) / 60),
           d.work_started_at ? new Date(d.work_started_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '',
           d.work_ended_at ? new Date(d.work_ended_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '',
-          sumVal(d.meditation), sumVal(d.reading), d.journal_am ? 'yes' : '', d.journal_pm ? 'yes' : '',
-          weightLast, vo2Last, hrvLast, restingLast, sleepLast, bodyfatLast, bpLast,
+          sumVal(d.meditation), sumVal(d.reading), d.journal_am ? 'yes' : '', d.journal_pm ? 'yes' : '', d.sleep_time || '',
+          weightLast, vo2Last, hrvLast, restingLast, respLast, sleepLast, bodyfatLast, bpLast,
           (Array.isArray(d.mood) && d.mood.length) ? d.mood[d.mood.length - 1].v : '', d.workout_notes || ''
         ];
         lines.push(vals.map(csvEscape).join(','));
@@ -4313,11 +4321,14 @@
     }
 
     // Isolate each section so a throw in one can't blank the whole page.
+    // `name` must match a real "sec-<name>" container id for sections that have
+    // one; utility passes (sound/ntfy/summaries/collapsed) have no section
+    // wrapper, so a missing host there is expected, not a bug.
     function safeRender(name, fn) {
       try { fn(); }
       catch (e) {
         console.error('render section "' + name + '" failed', e);
-        const host = document.getElementById('sec_' + name) || document.getElementById(name);
+        const host = document.getElementById('sec-' + name);
         if (host) host.insertAdjacentHTML('afterbegin',
           '<div class="app-notice" style="display:block">⚠ Couldn\'t load this section.</div>');
       }
@@ -4327,11 +4338,11 @@
       document.getElementById('dateDisplay').textContent = formatDate(currentDate);
       const todayBtn = document.getElementById('todayBtn');
       if (todayBtn) todayBtn.style.display = isToday() ? 'none' : '';
-      safeRender('exercises', renderExercises);
+      safeRender('exercise', renderExercises);
       safeRender('cardio', renderCardio);
       safeRender('intake', renderIntake);
       safeRender('measures', renderMeasures);
-      safeRender('if', renderIF);
+      safeRender('fasting', renderIF);
       safeRender('mind', renderMind);
       safeRender('routines', renderRoutines);
       safeRender('timer', refreshTimerUI);

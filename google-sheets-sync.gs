@@ -31,8 +31,8 @@ const SHEET_NAME = 'Daily Tracker';
 const HEADERS = [
   'date', 'pushups', 'squats', 'pullups', 'dips', 'deadhang_sec', 'kettlebell_rounds', 'sprints', 'jumprope',
   'bike_min', 'bike_km', 'run_min', 'run_km', 'walk_min', 'walk_km', 'swim_min', 'swim_m',
-  'coffee', 'creatine', 'protein', 'carbs', 'calories', 'fat', 'fiber', 'sugar', 'sodium', 'work_periods', 'work_minutes', 'work_start', 'work_end', 'meditation_min', 'reading_min', 'journal_am', 'journal_pm',
-  'weight_kg', 'vo2max', 'hrv_ms', 'resting_hr', 'sleep_score', 'body_fat_pct', 'blood_pressure', 'mood'
+  'coffee', 'creatine', 'protein', 'carbs', 'calories', 'fat', 'fiber', 'sugar', 'sodium', 'work_periods', 'work_minutes', 'work_start', 'work_end', 'meditation_min', 'reading_min', 'journal_am', 'journal_pm', 'sleep_time',
+  'weight_kg', 'vo2max', 'hrv_ms', 'resting_hr', 'resp_rate', 'sleep_score', 'body_fat_pct', 'blood_pressure', 'mood'
 ];
 
 function appendDailyTotals() {
@@ -85,11 +85,12 @@ function writeRow_(dateKey, d) {
     Math.floor((Number(d.timer_total_work) || 0) / 60),
     d.work_started_at ? Utilities.formatDate(new Date(d.work_started_at), Session.getScriptTimeZone(), 'h:mm a') : '',
     d.work_ended_at ? Utilities.formatDate(new Date(d.work_ended_at), Session.getScriptTimeZone(), 'h:mm a') : '',
-    sum_(d.meditation), sum_(d.reading), d.journal_am ? 'yes' : '', d.journal_pm ? 'yes' : '',
+    sum_(d.meditation), sum_(d.reading), d.journal_am ? 'yes' : '', d.journal_pm ? 'yes' : '', d.sleep_time || '',
     (Array.isArray(d.weight) && d.weight.length) ? d.weight[d.weight.length - 1].v : '',
     (Array.isArray(d.vo2max) && d.vo2max.length) ? d.vo2max[d.vo2max.length - 1].v : '',
     (Array.isArray(d.hrv) && d.hrv.length) ? d.hrv[d.hrv.length - 1].v : '',
     (Array.isArray(d.restinghr) && d.restinghr.length) ? d.restinghr[d.restinghr.length - 1].v : '',
+    (Array.isArray(d.resprate) && d.resprate.length) ? d.resprate[d.resprate.length - 1].v : '',
     (Array.isArray(d.sleep) && d.sleep.length) ? d.sleep[d.sleep.length - 1].v : '',
     (Array.isArray(d.bodyfat) && d.bodyfat.length) ? d.bodyfat[d.bodyfat.length - 1].v : '',
     (Array.isArray(d.bp) && d.bp.length) ? (d.bp[d.bp.length - 1].sys + '/' + d.bp[d.bp.length - 1].dia) : '',

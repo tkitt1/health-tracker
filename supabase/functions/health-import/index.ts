@@ -12,12 +12,20 @@
 // {
 //   "secret": "….",
 //   "readings": [
-//     { "metric": "weight",  "date": "2026-06-17", "t": 1718600000000, "v": 78.8 },
-//     { "metric": "hrv",     "date": "2026-06-17", "t": 1718600000000, "v": 55 },
-//     { "metric": "vo2max",  "date": "2026-06-17", "t": 1718600000000, "v": 49.1 },
-//     { "metric": "bp",      "date": "2026-06-17", "t": 1718500000000, "sys": 121, "dia": 68 }
+//     { "metric": "weight",     "date": "2026-06-17", "t": 1718600000000, "v": 78.8 },
+//     { "metric": "hrv",        "date": "2026-06-17", "t": 1718600000000, "v": 55 },
+//     { "metric": "vo2max",     "date": "2026-06-17", "t": 1718600000000, "v": 49.1 },
+//     { "metric": "resprate",   "date": "2026-06-17", "t": 1718600000000, "v": 14.5 },
+//     { "metric": "restinghr", "date": "2026-06-17", "t": 1718600000000, "v": 58 },
+//     { "metric": "bodyfat",   "date": "2026-06-17", "t": 1718600000000, "v": 17.4 },
+//     { "metric": "bp",         "date": "2026-06-17", "t": 1718500000000, "sys": 121, "dia": 68 },
+//     { "metric": "sleep_time", "date": "2026-06-17", "t": 1718655300000, "v": "21:15" }
 //   ]
 // }
+// sleep_time is a single "bedtime" field per day (not a growing list like the
+// others) — "date" must be the EVENING the bedtime belongs to, not the morning
+// the Shortcut runs (it reads last night's data at ~7am, so that's "yesterday").
+// "v" is the 24h "HH:MM" string straight from the app's <input type="time">.
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
@@ -27,12 +35,14 @@ const TARGET_USER_ID = Deno.env.get('HEALTH_USER_ID') || '';
 
 const admin = createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false } });
 
-const ALLOWED = new Set(['weight', 'hrv', 'vo2max', 'bp']);
+const ALLOWED = new Set(['weight', 'hrv', 'vo2max', 'resprate', 'restinghr', 'bodyfat', 'bp', 'sleep_time']);
 const round = (n: unknown, d = 2) => {
   const f = Math.pow(10, d);
   return Math.round((Number(n) || 0) * f) / f;
 };
-const decimalsFor = (m: string) => (m === 'hrv' ? 0 : m === 'vo2max' ? 1 : m === 'weight' ? 1 : 2);
+const decimalsFor = (m: string) =>
+  (m === 'hrv' ? 0 : m === 'vo2max' ? 1 : m === 'weight' ? 1 : m === 'resprate' ? 1
+    : m === 'restinghr' ? 0 : m === 'bodyfat' ? 1 : 2);
 
 function json(obj: unknown, status = 200) {
   return new Response(JSON.stringify(obj), { status, headers: { 'content-type': 'application/json' } });
@@ -68,6 +78,16 @@ Deno.serve(async (req) => {
 
     for (const r of byDate[date]) {
       const metric = r.metric;
+
+      if (metric === 'sleep_time') {
+        // Scalar "HH:MM" field, not a timestamped array. Set once per evening —
+        // don't clobber a value that's already there (manual or already imported).
+        if (day.sleep_time || typeof r.v !== 'string' || !/^\d{1,2}:\d{2}$/.test(r.v)) { skipped++; continue; }
+        day.sleep_time = r.v;
+        inserted++;
+        continue;
+      }
+
       const t = Number(r.t) || Date.parse(date + 'T12:00:00');
       const arr: any[] = Array.isArray(day[metric]) ? day[metric] : (day[metric] = []);
       // Dedup: skip if a reading within 1s already exists for this metric.
