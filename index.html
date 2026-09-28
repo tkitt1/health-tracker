@@ -1704,11 +1704,11 @@
       { label: 'Walk dist', f: 'walk', sub: 'dist', u: 'km' },
       { label: 'Swim time', f: 'swim', sub: 'time', u: 'min' },
       { label: 'Swim dist', f: 'swim', sub: 'dist', u: 'm' },
-      { label: 'Coffee', f: 'coffee', u: 'cups' },
-      { label: 'Creatine', f: 'creatine', u: 'g' },
-      { label: 'Protein', f: 'protein', u: 'g' },
+      // Derived from INTAKE so new intake cards always reach the Report.
+      ...INTAKE.map(m => ({ label: m.label, f: m.key, u: m.unit })),
       { label: 'Meditation', f: 'meditation', u: 'min' },
       { label: 'Reading', f: 'reading', u: 'min' },
+      { label: 'Nap', f: 'nap', u: 'min' },
     ];
 
     const MIND = [
@@ -1874,7 +1874,12 @@
           // dropped the other device's additions — e.g. phone pushups lost to desktop).
           const remoteNewer = r ? (r.ts >= lts) : false;
           const merged = mergeDayRecords(lv, r ? r.value : null, remoteNewer);
-          if (localStorage.getItem(k) !== merged) { localStorage.setItem(k, merged); pulledChange = true; }
+          if (localStorage.getItem(k) !== merged) {
+            // Guarded like the non-day write below: a quota error here used to abort
+            // the whole loop, so meta + push never ran and sync silently stopped.
+            try { localStorage.setItem(k, merged); pulledChange = true; }
+            catch (e) { console.warn('sync write failed for ' + k, e); }
+          }
           if (!r || merged !== r.value) { // cloud is missing part of the union — push it so devices converge
             const ts = Date.now(); m[k] = ts;
             toPush.push({ user_id: currentUser.id, key: k, value: merged, updated_at: new Date(ts).toISOString() });
@@ -2217,6 +2222,20 @@
       const data = getData();
       data[field] = value;
       saveData(data);
+    }
+
+    // Bedtime belongs to the EVENING it started (that day's Evening Routine, the
+    // Apple Health import, CSV and Sheets all agree). The "last night" card on the
+    // viewed day therefore reads and writes the PREVIOUS day's record.
+    function prevDayKey() { const d = new Date(currentDate); d.setDate(d.getDate() - 1); return 'ht_' + dateKey(d); }
+    function getLastNightSleep() {
+      return (safeParse(localStorage.getItem(prevDayKey()), {}) || {}).sleep_time || '';
+    }
+    function setLastNightSleep(value) {
+      const key = prevDayKey();
+      const d = safeParse(localStorage.getItem(key), {}) || {};
+      d.sleep_time = value;
+      persist(key, JSON.stringify(d));
     }
 
     // Read/write a field on TODAY's record specifically (not the date being viewed).
@@ -2856,7 +2875,7 @@
             <span class="card-label">Sleep Time (last night)</span>
           </div>
           <div class="add-row">
-            <input type="time" id="sleepTimeInput" onchange="saveField('sleep_time', this.value); render();">
+            <input type="time" id="sleepTimeInput" onchange="setLastNightSleep(this.value); render();">
           </div>
           <div class="if-meta" style="margin-top:8px">Goal: in bed by 9:30pm</div>
         </div>
@@ -2903,7 +2922,7 @@
       const sleepEl = document.getElementById('sleepTimeInput');
       if (pttEl) pttEl.checked = !!getField('ptt', false);
       if (famEl) famEl.checked = !!getField('prepped_family', false);
-      if (sleepEl) sleepEl.value = getField('sleep_time', '');
+      if (sleepEl) sleepEl.value = getLastNightSleep();
       const nop = getField('nopnom', ''); // '' = unset (neither selected)
       const nopY = document.getElementById('nopnomYes'); if (nopY) nopY.checked = (nop === 'yes');
       const nopN = document.getElementById('nopnomNo'); if (nopN) nopN.checked = (nop === 'no');
@@ -3969,6 +3988,9 @@
     // ---- CSV export (one row per day, all metrics) ----
     function csvEscape(v) {
       v = (v === undefined || v === null) ? '' : String(v);
+      // Free text starting with = + - @ would run as a formula in Excel/Sheets;
+      // prefix a quote (plain numbers like -5 are left alone).
+      if (/^[=+\-@\t\r]/.test(v) && isNaN(Number(v))) v = "'" + v;
       return /[",\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
     }
 
@@ -4060,10 +4082,10 @@
         ...CARDIO.map(m => ({ key: m.key, label: m.label, icon: m.icon, fmt: e => `${fmtMMSS(e.time)} · ${e.dist || 0} ${m.distUnit}` + varSuffix(e) })),
         ...INTAKE.map(m => ({ key: m.key, label: m.label, icon: m.icon, fmt: e => `${e.v} ${m.unit}` + (e.item ? ' · ' + e.item : '') })),
         ...MIND.map(m => ({ key: m.key, label: m.label, icon: m.icon, fmt: e => `${e.v} min` + varSuffix(e) })),
-        { key: 'weight', label: 'Weight', icon: '⚖️', fmt: e => `${e.v} kg` },
-        { key: 'vo2max', label: 'VO2max', icon: '🫁', fmt: e => `${e.v} ml/kg/min` },
-        { key: 'hrv', label: 'HRV', icon: '💓', fmt: e => `${e.v} ms` },
+        // Derived from SIMPLE_MEASURES so new measures (e.g. Respiratory Rate) show up here too.
+        ...SIMPLE_MEASURES.map(m => ({ key: m.key, label: m.label, icon: m.icon, fmt: e => `${e.v} ${m.unit}` })),
         { key: 'bp', label: 'Blood Pressure', icon: '🩸', fmt: e => `${e.sys || 0}/${e.dia || 0} mmHg` },
+        { key: 'mood', label: 'Mood', icon: '🧠', fmt: e => { const o = moodMeta(e.v); return `${o.icon} ${o.label}`; } },
       ];
     }
 
@@ -4212,7 +4234,7 @@
           d.work_ended_at ? new Date(d.work_ended_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '',
           sumVal(d.meditation), sumVal(d.reading), d.journal_am ? 'yes' : '', d.journal_pm ? 'yes' : '', d.sleep_time || '',
           weightLast, vo2Last, hrvLast, restingLast, respLast, sleepLast, bodyfatLast, bpLast,
-          (Array.isArray(d.mood) && d.mood.length) ? d.mood[d.mood.length - 1].v : '', d.workout_notes || ''
+          (Array.isArray(d.mood) && d.mood.length) ? moodMeta(d.mood[d.mood.length - 1].v).label : '', d.workout_notes || ''
         ];
         lines.push(vals.map(csvEscape).join(','));
       });
@@ -4440,6 +4462,21 @@
 
     // IF ticker is UI-only (no writes) — safe to start immediately.
     setInterval(updateIFLive, 1000);
+
+    // Midnight rollover: if you were looking at "today" when the date changed (tab
+    // left open overnight, or a suspended phone app resumed), follow to the new
+    // today — otherwise every entry would silently land on yesterday. A deliberately
+    // viewed past day is left alone.
+    let lastTodayKey = dateKey(new Date());
+    function checkDayRollover() {
+      const nowKey = dateKey(new Date());
+      if (nowKey === lastTodayKey) return;
+      const wasViewingToday = dateKey() === lastTodayKey;
+      lastTodayKey = nowKey;
+      if (wasViewingToday) { currentDate = new Date(); render(); }
+    }
+    setInterval(checkDayRollover, 30000);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkDayRollover(); });
 
     // IMPORTANT: pull from the cloud BEFORE the work-timer does its first reconcile/write,
     // otherwise a freshly-signed-in device can overwrite the cloud with its stale local data.
