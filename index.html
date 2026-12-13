@@ -13,14 +13,14 @@
   <meta name="apple-mobile-web-app-title" content="Performance">
   <style>
     :root {
-      --bg: #0f1117;
-      --surface: #1a1d27;
+      --bg: #0e121c;
+      --surface: #191f2c;
       --surface-hover: #222632;
-      --border: #2a2e3a;
+      --border: #2b3445;
       --text: #e4e4e7;
-      --text-muted: #8b8b94;
+      --text-muted: #a7b2c7;
       --accent: #6366f1;
-      --accent-text: #818cf8;
+      --accent-text: #b5b6ff;
       --accent-glow: rgba(99, 102, 241, 0.15);
       --green: #22c55e;
       --green-glow: rgba(34, 197, 94, 0.15);
@@ -37,8 +37,8 @@
       --surface: #ffffff;
       --surface-hover: #eceef1;
       --border: #d8dbe0;
-      --text: #1a1d27;
-      --text-muted: #646b77;
+      --text: #191f2c;
+      --text-muted: #545e70;
       --accent: #6366f1;
       --accent-text: #4f46e5;
       --accent-glow: rgba(99, 102, 241, 0.12);
@@ -80,11 +80,11 @@
     }
 
     .container {
-      max-width: 900px;
+      max-width: 1024px;
       margin: 0 auto;
     }
 
-    header { padding: 20px 0 24px; }
+    header { padding: 4px 0 12px; }
     .header-top {
       display: flex;
       justify-content: space-between;
@@ -119,12 +119,12 @@
     .theme-toggle:hover { background: var(--surface-hover); }
 
     header h1 {
-      font-size: 1.6rem;
+      font-size: 1.9rem;
       font-weight: 700;
-      letter-spacing: -0.02em;
+      letter-spacing: -0.04em;
     }
     .app-logo {
-      height: 92px;
+      height: 56px;
       width: auto;
       max-width: 100%;
       display: block;
@@ -136,71 +136,94 @@
     .date-nav {
       display: flex;
       align-items: center;
-      justify-content: center;
       gap: 8px;
-      margin-top: 16px;
+      margin: 22px 0 18px;
     }
-
-    @media (max-width: 640px) {
-      .header-top { flex-direction: column; align-items: center; text-align: center; }
-      .header-right { justify-content: center; }
-      .app-logo { height: 72px; margin: 0 auto; }
-    }
-
+    .day-label { margin-right:auto; }
+    #dateDetail { color:var(--text-muted); font-size:.88rem; }
     .date-nav button {
       background: var(--surface);
       border: 1px solid var(--border);
-      color: var(--text);
-      width: 36px;
-      height: 36px;
-      border-radius: 50%;
+      color: var(--accent-text);
+      min-width: 44px;
+      height: 44px;
+      border-radius: 13px;
       cursor: pointer;
-      font-size: 1.1rem;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      transition: background 0.15s;
+      font-size: 1.4rem;
+      display: grid;
+      place-items: center;
     }
-
     .date-nav button:hover { background: var(--surface-hover); }
 
-    .date-nav .date-display {
-      font-size: 1rem;
-      font-weight: 600;
-      color: var(--accent-text);
-      min-width: 110px;
-      text-align: center;
+    .date-nav .today-btn { padding:0 10px; font-size:.85rem; font-weight:600; }
+    .auth-link, .section-toggle, .intake-more { min-height:44px; }
+    :focus-visible { outline:2px solid var(--accent-text); outline-offset:2px; }
+    #healthPanel {
+      --health: #58dfb5;
+      border-radius: 16px;
+      background: #152b2d;
+      color:var(--text);
     }
-    /* Dedicated "Today" jump button (pill); shown only when viewing another day. */
-    .date-nav .today-btn {
-      width: auto;
-      padding: 0 14px;
-      border-radius: 18px;
-      font-size: 0.85rem;
-      font-weight: 600;
-      color: var(--accent-text);
+    .light #healthPanel { --health:#086951; background:#def3ed; }
+    #healthPanel summary {
+      display:flex;
+      align-items:center;
+      list-style:none;
+      gap:14px;
+      padding:14px 18px;
+      cursor:pointer;
+      font-size:.92rem;
+      font-weight:650;
+    }
+    #healthPanel summary::-webkit-details-marker { display:none; }
+    #healthPanel svg, .health-arrow { color:var(--health); flex:none; }
+    .health-arrow { margin-left:auto; font-size:1.5rem; }
+    #healthPanel[open] .health-arrow { transform:rotate(90deg); }
+    #healthPanel small { display:block; color:var(--text-muted); font-size:.8rem; font-weight:450; margin-top:3px; }
+    .health-body { padding:0 18px 16px; font-size:.88rem; line-height:1.5; }
+    .health-actions { display:flex; gap:8px; flex-wrap:wrap; margin:12px 0; }
+    .health-actions > * {
+      display:grid; place-items:center; background:var(--surface); color:var(--text);
+      border:0; border-radius:11px; padding:0 13px; min-height:44px;
+      text-decoration:none; cursor:pointer; font:inherit; font-weight:600;
+    }
+    .health-actions a { background:var(--health); color:#102323; }
+    .light .health-actions a { color:white; }
+    .health-actions button:disabled { opacity:.6; cursor:wait; }
+    #healthFeedback { color:var(--text-muted); }
+    .health-body h3 { margin-top:16px; font-size:1rem; }
+    #healthHistory { margin:10px 0; max-height:210px; overflow:auto; }
+    #healthHistory li { display:flex; justify-content:space-between; flex-wrap:wrap; padding:6px 0; }
+    #healthPanel .health-help summary { padding:10px 0; color:var(--health); }
+    .health-help summary::after { content:'+'; }
+    .health-help[open] summary::after { content:'−'; }
+    .health-help ol { margin:0 0 12px 18px; }
+    .health-help a { color:var(--health); }
+    .section-nav {
+      position:sticky; top:0; z-index:5;
+      display:flex; gap:4px; overflow-x:auto;
+      padding:8px 0; margin-bottom:12px; scrollbar-width:none;
+      background:var(--bg); border-bottom:1px solid var(--border);
+    }
+    .section-nav::-webkit-scrollbar { display:none; }
+    .section-nav button {
+      flex:1 0 auto; border-radius:12px; border:0; min-height:44px;
+      font:inherit; font-size:.88rem; font-weight:550; cursor:pointer;
+      color:var(--text-muted); background:none; padding:0 13px;
+    }
+    .section-nav button:is([aria-current],:hover,:focus-visible) {
+      background:var(--accent-glow); color:var(--accent-text); outline-offset:-2px;
     }
 
-    .section {
-      margin-bottom: 24px;
-    }
-
-    .section-title {
-      font-size: 0.8rem;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      color: var(--text-muted);
-      margin-bottom: 10px;
-      padding-left: 4px;
-    }
+    .section { margin-bottom:24px; scroll-margin-top:72px; }
+    .section-title { font-size:1.24rem; font-weight:650; letter-spacing:-.025em; margin-bottom:10px; }
     .section-head {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
     }
-    .section-head .section-title { margin-bottom: 0; }
+    .section-head .section-title { margin:0 auto 0 0; }
     /* Collapsible sections */
     .section-toggle {
       cursor: pointer;
@@ -222,7 +245,7 @@
       letter-spacing: 0;
     }
     .section-chevron {
-      margin-left: auto;
+      margin-left: 2px;
       color: var(--text-muted);
       font-size: 0.8rem;
       transition: transform 0.15s;
@@ -266,6 +289,57 @@
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
       gap: 12px;
+    }
+
+    /* Each exercise is a single row with a tap-to-edit summary. */
+    #exerciseGrid {
+      grid-template-columns:repeat(2,minmax(0,1fr));
+      gap:0; border-radius:18px; background:var(--surface);
+      border:1px solid var(--border); overflow:hidden;
+    }
+    #exerciseGrid .card {
+      display:grid; grid-template-columns:1fr minmax(144px,43%);
+      gap:10px; padding:18px; align-items:center; border:0; border-radius:0;
+    }
+    #exerciseGrid.collapsed .card-extra { display:none; }
+    #exerciseGrid .card:nth-child(n+3) { border-top:1px solid var(--border); }
+    #exerciseGrid .card:nth-child(even) { border-left:1px solid var(--border); }
+    .exercise-edit {
+      background:none; text-align:left; border:0; font:inherit; color:inherit;
+      min-height:48px; cursor:pointer; border-radius:6px;
+    }
+    .exercise-edit .card-label { font-size:.96rem; }
+    .exercise-result { display:block; margin-top:4px; font-size:.84rem; color:var(--text-muted); }
+    .exercise-edit:hover .card-label { color:var(--accent-text); }
+    .exercise-edit[data-logged] .exercise-result { color:#58dfb5; }
+    .light .exercise-edit[data-logged] .exercise-result { color:#086951; }
+    .add-row input, .add-row .add-btn { min-height:44px; border-radius:11px; }
+    .add-row .add-btn {
+      border:0; background:var(--accent-glow); color:var(--accent-text); font-size:.9rem;
+    }
+    .add-row .add-btn:hover { background:#5148cb; color:white; }
+    #exerciseGrid input { text-align:center; appearance:textfield; }
+    #exerciseGrid input::-webkit-inner-spin-button { appearance:none; }
+    #exerciseSection .intake-more { margin-top:4px; background:none; border:0; color:var(--accent-text); }
+    @media (max-width:740px) {
+      #exerciseGrid { grid-template-columns:minmax(0,1fr); }
+      #exerciseGrid .card:nth-child(even) { border-left:0; border-top:1px solid var(--border); }
+      #exerciseGrid .card { padding:16px 14px; }
+      .app-logo { height:44px; }
+      .header-top, .header-right { gap:6px; }
+      .date-nav { gap:5px; }
+      .date-nav.past-day h1 { font-size:1.16rem; }
+      #dateDetail { font-size:.8rem; }
+      .section-nav button { padding:0 10px; }
+      .header-right .auth-note:has(+button) { display:none; }
+    }
+    @media (max-width:365px) {
+      body { padding:10px; }
+      .date-nav { flex-wrap:wrap; }
+      .day-label { min-width:105px; }
+      .app-logo { height:40px; }
+      #exerciseGrid .card { padding:14px 10px; grid-template-columns:1fr 135px; }
+      .exercise-edit .card-label { font-size:.86rem; }
     }
 
     /* INTAKE: 3-column grid; secondary cards hidden until "Show more" */
@@ -1357,13 +1431,52 @@
         </div>
       </div>
       <div class="date-nav">
-        <button onclick="changeDate(-1)">&#8249;</button>
-        <span class="date-display" id="dateDisplay"></span>
-        <button onclick="changeDate(1)">&#8250;</button>
+        <div class="day-label" aria-live="polite"><h1 id="dateDisplay"></h1><span id="dateDetail"></span></div>
+        <button onclick="changeDate(-1)" aria-label="Previous day">&#8249;</button>
+        <button onclick="openCalendar()" title="Pick a date" aria-label="Pick a date"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18M8 15h3"/></svg></button>
+        <button onclick="changeDate(1)" aria-label="Next day">&#8250;</button>
         <button class="today-btn" id="todayBtn" onclick="goToToday()" title="Back to today" style="display:none">Today</button>
-        <button onclick="openCalendar()" title="Pick a date">📅</button>
       </div>
+      <details id="healthPanel" ontoggle="if(this.open) renderHealth()">
+        <summary>
+          <svg width="25" height="25" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21C9 18 2 14 2 8a5.5 5.5 0 0 1 10-3 5.5 5.5 0 0 1 10 3c0 6-7 10-10 13Z"/></svg>
+          <span>Apple Health<small id="healthStatus"></small></span>
+          <span class="health-arrow" aria-hidden="true">›</span>
+        </summary>
+        <div class="health-body">
+          <p>Run your saved iPhone shortcut to send readings to Supabase. Refresh here to load them into the tracker.</p>
+          <div class="health-actions">
+            <a href="shortcuts://run-shortcut?name=Sync%20Health%20to%20Tracker">Run Shortcut</a>
+            <button id="healthRefresh" onclick="refreshHealth()">Refresh</button>
+            <button onclick="jumpToSection('measures')">View vitals</button>
+          </div>
+          <p id="healthFeedback" role="status"></p>
+          <h3>Recent imports</h3>
+          <small>Seven days ending on the selected date</small>
+          <ul id="healthHistory"></ul>
+          <details class="health-help">
+            <summary>Set up Apple Health</summary>
+            <ol>
+              <li>Sign in to the tracker. The private health-import function must be configured for the same account.</li>
+              <li>On iPhone, create <strong>Sync Health to Tracker</strong> in Shortcuts. Allow only the Health samples you want to share. Keep the import secret in the shortcut.</li>
+              <li>Test one reading, then use Refresh. To sync daily, schedule the shortcut in Automation → Time of Day.</li>
+            </ol>
+            <a href="apple-health-import.md" target="_blank" rel="noopener">Open the detailed setup guide</a>
+          </details>
+        </div>
+      </details>
     </header>
+    <nav class="section-nav" aria-label="Jump to section">
+      <button data-section="exercise" onclick="jumpToSection(this.dataset.section)">Exercise</button>
+      <button data-section="cardio" onclick="jumpToSection(this.dataset.section)">Cardio</button>
+      <button data-section="timer" onclick="jumpToSection(this.dataset.section)">Timer</button>
+      <button data-section="intake" onclick="jumpToSection(this.dataset.section)">Intake</button>
+      <button data-section="measures" onclick="jumpToSection(this.dataset.section)">Vitals</button>
+      <button data-section="fasting" onclick="jumpToSection(this.dataset.section)">Fasting</button>
+      <button data-section="mind" onclick="jumpToSection(this.dataset.section)">Mind</button>
+      <button data-section="routines" onclick="jumpToSection(this.dataset.section)">Routines</button>
+      <button data-section="history" onclick="jumpToSection(this.dataset.section)">History</button>
+    </nav>
 
     <!-- Exercise Counters -->
     <div class="section" id="sec-exercise">
@@ -1488,7 +1601,7 @@
     </div>
 
     <!-- History -->
-    <div class="section">
+    <div class="section" id="sec-history">
       <div class="history-actions">
         <button class="history-toggle" onclick="openReport()">📊 Report</button>
         <button class="history-toggle" id="historyBtn" onclick="toggleHistory()">View History</button>
@@ -1777,18 +1890,34 @@
         showNotice('Couldn’t save locally — storage may be full.');
         console.warn('localStorage write failed for ' + key, e);
       }
+      renderDays?.delete(key);
       const m = metaGet(); m[key] = Date.now(); metaSet(m);
       pushKey(key, value, m[key]);
     }
 
+    // Day writes go through reconciliation: an unconditional upsert can erase an
+    // Apple Health import that arrived since this device last loaded the day.
     async function pushKey(key, value, ts) {
-      if (!sb || !currentUser || LOCAL_ONLY_KEYS.includes(key)) return;
+      if (!sb || !currentUser || LOCAL_ONLY_KEYS.includes(key)) return false;
+      if (isDayRecord(key)) {
+        if (syncBaselineUser !== currentUser.id) {
+          lastPull = null; syncBaselineUser = currentUser.id; syncBaselines = new Map(); syncPendingDays = new Map();
+        }
+        // Keep the intended value if localStorage rejected the write (for example,
+        // quota exceeded); reconciliation can still safely send it to the cloud.
+        if (localStorage.getItem(key) !== value) syncPendingDays.set(key, { value, ts });
+        else syncPendingDays.delete(key);
+        return syncOnLogin(key);
+      }
+      const userId = currentUser.id;
       try {
-        await sb.from('tracker_data').upsert(
-          { user_id: currentUser.id, key, value, updated_at: new Date(ts || Date.now()).toISOString() },
+        const res = await sb.from('tracker_data').upsert(
+          { user_id: userId, key, value, updated_at: new Date(ts || Date.now()).toISOString() },
           { onConflict: 'user_id,key' }
         );
-      } catch (e) { /* offline — resynced on next focus/login */ }
+        if (res.error) throw res.error;
+        return !!currentUser && currentUser.id === userId;
+      } catch (e) { console.warn('sync push failed for ' + key, e); return false; }
     }
 
     // A day's record (ht_<date>) bundles many independent fields into one synced blob.
@@ -1844,82 +1973,239 @@
       return JSON.stringify(out);
     }
 
-    // Two-way merge: newest write per key wins (by timestamp), except work_started_at
-    // on day records, which is preserved as the earliest start across devices.
-    async function syncOnLogin() {
-      if (!sb || !currentUser) return;
-      let data;
-      try {
-        const res = await sb.from('tracker_data').select('key,value,updated_at').eq('user_id', currentUser.id);
-        if (res.error) throw res.error;
-        data = res.data || [];
-      } catch (e) { console.warn('sync pull failed', e); return; }
+    // Baselines are deliberately in memory and scoped to the signed-in account.
+    // They let us distinguish an ordinary deletion from a concurrent addition.
+    let syncBaselineUser = null;
+    let lastPull = null;
+    let syncBaselines = new Map();
+    let syncPendingDays = new Map();
+    let syncFlight = null;
 
-      const remote = {};
-      data.forEach(r => remote[r.key] = { value: r.value, ts: new Date(r.updated_at).getTime() });
+    function mergeDayWithBaseline(localStr, remoteStr, baselineStr, remoteNewer) {
+      const merged = JSON.parse(mergeDayRecords(localStr, remoteStr, remoteNewer));
+      if (baselineStr == null) return JSON.stringify(merged);
+      let local, remote, base;
+      try { local = JSON.parse(localStr || '{}'); remote = JSON.parse(remoteStr || '{}'); base = JSON.parse(baselineStr || '{}'); }
+      catch (e) { return JSON.stringify(merged); }
+      for (const key of new Set([...Object.keys(local), ...Object.keys(remote), ...Object.keys(base)])) {
+        if (!Array.isArray(local[key]) && !Array.isArray(remote[key]) && !Array.isArray(base[key])) {
+          if (key === 'work_started_at') continue; // earliest start is intentional
+          const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+          if (same(remote[key], base[key]) && !same(local[key], base[key])) {
+            if (local[key] === undefined) delete merged[key]; else merged[key] = local[key];
+          } else if (same(local[key], base[key]) && !same(remote[key], base[key])) {
+            if (remote[key] === undefined) delete merged[key]; else merged[key] = remote[key];
+          }
+          continue;
+        }
+        const asMap = arr => new Map((Array.isArray(arr) ? arr : []).map(e => [dayEntryKey(e), e]));
+        const l = asMap(local[key]), r = asMap(remote[key]), b = asMap(base[key]);
+        const result = [];
+        for (const id of new Set([...l.keys(), ...r.keys(), ...b.keys()])) {
+          const lv = l.get(id), rv = r.get(id), bv = b.get(id);
+          const le = l.has(id), re = r.has(id), be = b.has(id);
+          // A deletion wins over an unchanged copy, but not an independently edited entry.
+          if (be && !le && re && JSON.stringify(rv) === JSON.stringify(bv)) continue;
+          if (be && !re && le && JSON.stringify(lv) === JSON.stringify(bv)) continue;
+          if (le && re) {
+            if (be && JSON.stringify(rv) === JSON.stringify(bv)) result.push(lv);
+            else if (be && JSON.stringify(lv) === JSON.stringify(bv)) result.push(rv);
+            else result.push(remoteNewer ? rv : lv);
+          } else if (le) result.push(lv);
+          else if (re) result.push(rv);
+        }
+        merged[key] = result.sort((a, b) => (+a.t || 0) - (+b.t || 0) || String(a && a.id).localeCompare(String(b && b.id)));
+      }
+      return JSON.stringify(merged);
+    }
+
+    // Calls share one pull per account. A local edit during a pull schedules a
+    // fresh pass so that an in-flight snapshot cannot hide the newer edit.
+    function syncOnLogin(localEdit = null) {
+      if (!sb || !currentUser) return Promise.resolve(false);
+      const client = sb, userId = currentUser.id;
+      if (syncFlight && syncFlight.client === client && syncFlight.userId === userId) {
+        if (localEdit) syncFlight.pendingKeys.add(localEdit);
+        else if (!syncFlight.activeFull) syncFlight.needFull = true;
+        return syncFlight.promise;
+      }
+      if (syncBaselineUser !== userId) {
+        lastPull = null; syncBaselineUser = userId; syncBaselines = new Map(); syncPendingDays = new Map();
+      }
+      const flight = { client, userId, needFull: !localEdit, activeFull: false,
+        pendingKeys: new Set(localEdit ? [localEdit] : []), promise: null };
+      syncFlight = flight;
+      flight.promise = (async () => {
+        try {
+          while (flight.needFull || flight.pendingKeys.size) {
+            const full = flight.needFull;
+            flight.activeFull = full;
+            let key = null;
+            if (full) { flight.needFull = false; flight.pendingKeys.clear(); }
+            else { key = flight.pendingKeys.values().next().value; flight.pendingKeys.delete(key); }
+            let success = false;
+            // A conditional write may race another device or the Health importer.
+            for (let attempt = 0; attempt < 3; attempt++) {
+              const result = await syncPass(client, userId, key);
+              if (result === 'ok') { success = true; break; }
+              if (result !== 'conflict') return false;
+            }
+            flight.activeFull = false;
+            if (!success) { console.warn('sync failed: repeated concurrent changes'); return false; }
+          }
+          return !!currentUser && currentUser.id === userId && sb === client;
+        } catch (e) { console.warn('sync failed', e); return false; }
+        finally { if (syncFlight === flight) syncFlight = null; }
+      })();
+      return flight.promise;
+    }
+
+    async function syncPass(client, userId, onlyKey) {
+      const active = () => sb === client && currentUser && currentUser.id === userId && syncBaselineUser === userId;
+      const rows = [];
+      const pageSize = 500;
+      // After the initial pull, poll versions first. This catches backfilled
+      // days and devices with slow clocks without redownloading every entry.
+      const cached = !onlyKey && lastPull;
+      const columns = cached ? 'key,updated_at' : 'key,value,updated_at';
+      for (let offset = 0; ; offset += pageSize) {
+        let query = client.from('tracker_data').select(columns).eq('user_id', userId);
+        if (onlyKey) query = query.eq('key', onlyKey);
+        const res = await query.order('key', { ascending: true }).range(offset, offset + pageSize - 1);
+        if (!active()) return 'failed';
+        if (res.error) throw res.error;
+        if (!Array.isArray(res.data)) throw new Error('sync pull returned no data');
+        rows.push(...res.data);
+        if (res.data.length < pageSize) break;
+      }
+      const remote = Object.create(null);
+      const changed = [];
+      for (const row of rows) {
+        const previous = cached && cached[row.key];
+        if (!cached) remote[row.key] = row;
+        else if (previous && row.updated_at && previous.updated_at === row.updated_at) remote[row.key] = previous;
+        else changed.push(row.key);
+      }
+      for (let i = 0; i < changed.length; i += 50) {
+        const batch = changed.slice(i, i + 50);
+        const res = await client.from('tracker_data').select('key,value,updated_at')
+          .eq('user_id', userId).in('key', batch);
+        if (!active()) return 'failed';
+        if (res.error) throw res.error;
+        if (!Array.isArray(res.data) || res.data.length !== batch.length) return 'conflict';
+        for (const row of res.data) remote[row.key] = row;
+      }
+      if (!onlyKey) lastPull = remote;
+      for (const r of Object.values(remote)) r.ts = Date.parse(r.updated_at);
       const m = metaGet();
-      const localKeys = Object.keys(localStorage).filter(k => k.startsWith('ht_') && !LOCAL_ONLY_KEYS.includes(k));
+      const localKeys = onlyKey ? [onlyKey] : [...new Set([
+        ...Object.keys(localStorage).filter(k => k.startsWith('ht_') && !LOCAL_ONLY_KEYS.includes(k)),
+        ...syncPendingDays.keys()
+      ])];
       const allKeys = new Set([...Object.keys(remote), ...localKeys]);
       const toPush = [];
-      let pulledChange = false;
-      allKeys.forEach(k => {
-        if (LOCAL_ONLY_KEYS.includes(k)) return; // device-local prefs: never pull or push
-        const r = remote[k];
-        const lv = localStorage.getItem(k);
-        const lts = m[k] || 0;
-
+      let pulledChange = false, storageFailed = false;
+      for (const k of allKeys) {
+        if (LOCAL_ONLY_KEYS.includes(k)) continue;
+        const r = remote[k], pending = syncPendingDays.get(k);
+        const stored = localStorage.getItem(k), lv = pending ? pending.value : stored;
+        const lts = pending ? pending.ts : (m[k] || 0);
         if (isDayRecord(k)) {
-          // A day holds many independent entries; merge by entry id so concurrent edits
-          // from two devices never clobber each other (the old whole-blob newest-wins
-          // dropped the other device's additions — e.g. phone pushups lost to desktop).
-          const remoteNewer = r ? (r.ts >= lts) : false;
-          const merged = mergeDayRecords(lv, r ? r.value : null, remoteNewer);
-          if (localStorage.getItem(k) !== merged) {
-            // Guarded like the non-day write below: a quota error here used to abort
-            // the whole loop, so meta + push never ran and sync silently stopped.
-            try { localStorage.setItem(k, merged); pulledChange = true; }
-            catch (e) { console.warn('sync write failed for ' + k, e); }
+          if (lv == null && !r) continue;
+          // Identical records need no JSON parsing or canonicalization. Never
+          // overwrite a differing corrupt record with a guessed empty object.
+          if (!r || lv !== r.value) {
+            const validDay = str => {
+              if (typeof str !== 'string') return false;
+              try { const value = JSON.parse(str); return !!value && typeof value === 'object' && !Array.isArray(value); }
+              catch (e) { return false; }
+            };
+            if ((lv != null && !validDay(lv)) || (r && !validDay(r.value))) {
+              console.warn('sync skipped invalid day record for ' + k);
+              storageFailed = true;
+              continue;
+            }
           }
-          if (!r || merged !== r.value) { // cloud is missing part of the union — push it so devices converge
-            const ts = Date.now(); m[k] = ts;
-            toPush.push({ user_id: currentUser.id, key: k, value: merged, updated_at: new Date(ts).toISOString() });
+          let merged;
+          if (r && lv === r.value) merged = lv;
+          else if (lv == null) merged = r.value;
+          else if (!r) merged = lv;
+          else if (r.value === syncBaselines.get(k)) merged = withStart(lv, earliestStart(lv, r.value));
+          else merged = mergeDayWithBaseline(lv, r.value, syncBaselines.get(k), r.ts >= lts);
+          if (stored !== merged) {
+            try {
+              localStorage.setItem(k, merged); pulledChange = true;
+              if (pending && syncPendingDays.get(k) === pending) syncPendingDays.delete(k);
+            } catch (e) {
+              console.warn('sync write failed for ' + k, e); storageFailed = true;
+              if (pending && syncPendingDays.get(k) === pending) syncPendingDays.set(k, { value: merged, ts: lts });
+            }
+          }
+          if (!r || merged !== r.value) {
+            const ts = Math.max(Date.now(), lts || 0, r ? r.ts + 1 : 0);
+            m[k] = ts;
+            toPush.push({ day: true, row: { user_id: userId, key: k, value: merged, updated_at: new Date(ts).toISOString() }, expected: r && r.updated_at });
           } else {
             m[k] = r.ts;
+            syncBaselines.set(k, r.value);
           }
-          return;
-        }
-
-        // Non-day records (e.g. ht_timer, passkey flag): newest write per key wins.
-        if (r && (lv == null || r.ts >= lts)) {
-          if (localStorage.getItem(k) !== r.value) pulledChange = true;
-          try { localStorage.setItem(k, r.value); } catch (e) { console.warn('sync write failed for ' + k, e); }
+        } else if (r && (lv == null || r.ts >= lts)) {
+          if (lv !== r.value) {
+            try { localStorage.setItem(k, r.value); pulledChange = true; }
+            catch (e) { console.warn('sync write failed for ' + k, e); storageFailed = true; continue; }
+          }
           m[k] = r.ts;
         } else if (lv != null && (!r || lts > r.ts)) {
           const ts = lts || Date.now(); m[k] = ts;
-          toPush.push({ user_id: currentUser.id, key: k, value: lv, updated_at: new Date(ts).toISOString() });
+          toPush.push({ day: false, row: { user_id: userId, key: k, value: lv, updated_at: new Date(ts).toISOString() } });
         }
-      });
+      }
+      if (!active()) return 'failed';
       metaSet(m);
-      if (toPush.length) { try { await sb.from('tracker_data').upsert(toPush, { onConflict: 'user_id,key' }); } catch (e) {} }
-      updateAuthBar(); // reflect a pulled "passkey added" flag
-      if (pulledChange) render(); // only re-render when remote actually brought new data
+      if (localStorage.getItem('ht_meta') !== JSON.stringify(m)) storageFailed = true;
+      if (pulledChange) { updateAuthBar(); render(); }
+      for (const item of toPush) {
+        if (!active()) return 'failed';
+        let res;
+        if (!item.day) {
+          res = await client.from('tracker_data').upsert(item.row, { onConflict: 'user_id,key' });
+        } else if (item.expected) {
+          res = await client.from('tracker_data').update({ value: item.row.value, updated_at: item.row.updated_at })
+            .eq('user_id', userId).eq('key', item.row.key).eq('updated_at', item.expected).select('key');
+        } else {
+          res = await client.from('tracker_data').insert(item.row).select('key');
+        }
+        if (!active()) return 'failed';
+        if (res.error) {
+          if (item.day && res.error.code === '23505') return 'conflict';
+          throw res.error;
+        }
+        if (item.day) {
+          if (!Array.isArray(res.data) || res.data.length !== 1) return 'conflict';
+          syncBaselines.set(item.row.key, item.row.value);
+        }
+      }
+      updateAuthBar();
+      return storageFailed ? 'failed' : 'ok';
     }
 
     let lastKeepAlive = 0;
     // Refresh the session (so it doesn't appear "logged off" on mobile) and pull latest.
     async function keepAliveAndSync(force) {
-      if (!sb) return;
+      if (!sb) return false;
+      const client = sb, beforeUser = currentUser;
       const now = Date.now();
-      if (!force && now - lastKeepAlive < 4000) return; // throttle bursts
+      if (!force && now - lastKeepAlive < 4000) return false;
       lastKeepAlive = now;
       try {
-        // getSession() auto-refreshes an expired access token if the refresh token is still valid.
-        const { data } = await sb.auth.getSession();
-        currentUser = (data && data.session) ? data.session.user : currentUser;
-        if (!(data && data.session)) currentUser = null;
-      } catch (e) { /* keep existing currentUser on transient errors */ }
+        const { data, error } = await client.auth.getSession();
+        if (error) throw error;
+        // Do not let an older session request undo an auth-state change.
+        if (sb !== client || currentUser !== beforeUser) return false;
+        currentUser = data && data.session ? data.session.user : null;
+      } catch (e) { console.warn('session refresh failed', e); return false; }
       updateAuthBar();
-      if (currentUser) await syncOnLogin();
+      return currentUser ? await syncOnLogin() : false;
     }
 
     async function initSync() {
@@ -1933,11 +2219,13 @@
         currentUser = data.session ? data.session.user : null;
       } catch (e) { currentUser = null; }
       updateAuthBar();
-      if (currentUser) await syncOnLogin();
+      const initialUser = currentUser?.id;
+      const initialPull = initialUser && await syncOnLogin();
 
       sb.auth.onAuthStateChange((event, session) => {
         currentUser = session ? session.user : null;
         updateAuthBar();
+        if (event === 'INITIAL_SESSION' && initialPull && currentUser?.id === initialUser) return;
         if (currentUser && (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED' || event === 'INITIAL_SESSION')) {
           syncOnLogin();
         }
@@ -1959,13 +2247,21 @@
 
     function updateAuthBar() {
       const el = document.getElementById('authBar');
+      const feedback = document.getElementById('healthFeedback');
+      if (feedback && !currentUser) feedback.textContent = syncConfigured()
+        ? 'Sign in to refresh from the cloud.' : 'Cloud sync unavailable. Your local records are still accessible.';
+      else if (feedback && feedback.dataset.user !== currentUser.id) {
+        feedback.dataset.user = currentUser.id;
+        feedback.textContent = '';
+      }
+      if (feedback && !currentUser) delete feedback.dataset.user;
       if (!el) return;
-      if (!syncConfigured()) { el.innerHTML = '<span class="auth-note">Cloud sync not set up</span>'; return; }
+      if (!syncConfigured()) { el.innerHTML = '<span class="auth-note">Local only</span>'; return; }
       if (currentUser) {
-        el.innerHTML = `<span class="auth-note">☁ Synced</span>
+        el.innerHTML = `<span class="auth-note">Signed in</span>
           <button class="auth-link" onclick="doSignOut()">Sign out</button>`;
       } else {
-        el.innerHTML = `<button class="auth-link" onclick="openAuth()">☁ Sign in to sync</button>`;
+        el.innerHTML = `<button class="auth-link" onclick="openAuth()">Sign in to sync</button>`;
       }
     }
 
@@ -2193,17 +2489,32 @@
       return d.getTime();
     }
 
-    function getData() {
-      const key = 'ht_' + dateKey();
+    // A paint is synchronous. Share one parsed snapshot per day only while
+    // rendering, so subsequent edits and cross-tab changes always see fresh data.
+    let renderDays = null;
+    function withDaySnapshot(fn) {
+      if (renderDays) return fn();
+      renderDays = new Map();
+      try { return fn(); } finally { renderDays = null; }
+    }
+    function getData(key = 'ht_' + dateKey()) {
+      if (renderDays?.has(key)) return renderDays.get(key);
+      const data = readDay(key);
+      renderDays?.set(key, data);
+      return data;
+    }
+    function readDay(key) {
       const raw = localStorage.getItem(key);
       if (raw == null) return {};
       try {
-        return JSON.parse(raw);
+        const day = JSON.parse(raw);
+        if (!day || typeof day !== 'object' || Array.isArray(day)) throw new Error('Invalid day');
+        return day;
       } catch (e) {
         // Corrupt day record: preserve the raw bytes for recovery under a
         // local-only key (no ht_ prefix => never synced), then fall back to
         // empty so the app keeps working instead of white-screening.
-        try { localStorage.setItem('__ht_corrupt_' + dateKey() + '_' + Date.now(), raw); } catch (e2) {}
+        try { localStorage.setItem('__ht_corrupt_' + key.slice(3) + '_' + Date.now(), raw); } catch (e2) {}
         console.warn('Corrupt record for ' + key + '; backed up and reset.', e);
         return {};
       }
@@ -2229,12 +2540,13 @@
     // viewed day therefore reads and writes the PREVIOUS day's record.
     function prevDayKey() { const d = new Date(currentDate); d.setDate(d.getDate() - 1); return 'ht_' + dateKey(d); }
     function getLastNightSleep() {
-      return (safeParse(localStorage.getItem(prevDayKey()), {}) || {}).sleep_time || '';
+      return getData(prevDayKey()).sleep_time || '';
     }
     function setLastNightSleep(value) {
       const key = prevDayKey();
       const d = safeParse(localStorage.getItem(key), {}) || {};
       d.sleep_time = value;
+      d.sleep_time_imported_at = null;
       persist(key, JSON.stringify(d));
     }
 
@@ -2242,7 +2554,7 @@
     // Used by the work timer so Started/Ended always belong to the real current day.
     function getTodayField(field, fallback) {
       const key = 'ht_' + dateKey(new Date());
-      let d = {}; try { d = JSON.parse(localStorage.getItem(key) || '{}'); } catch (e) {}
+      const d = getData(key);
       return d[field] !== undefined ? d[field] : fallback;
     }
     function setTodayField(field, value) {
@@ -2406,9 +2718,13 @@
       // mobile keyboard stays up — you can log rep after rep without re-tapping.
       tv.textContent = sumEntries(key);
       const elk = document.getElementById('el_' + key);
-      if (elk) elk.textContent = 'edit (' + arr.length + ')';
-      renderRoutines(); // reading/meditation feed the routine checklist
-      updateSectionSummaries(); // keep collapsed-header counts current
+      elk?.closest('.exercise-edit')?.setAttribute('data-logged','');
+      if (elk) elk.textContent = elk.closest('.exercise-edit')
+        ? arr.length + (arr.length === 1 ? ' set' : ' sets') : 'edit (' + arr.length + ')';
+      withDaySnapshot(() => {
+        renderRoutines();
+        updateSectionSummaries();
+      });
       el.focus();
     }
 
@@ -2442,16 +2758,12 @@
         const extra = i >= EXERCISE_DEFAULT_COUNT;
         return `
           <div class="card${extra ? ' card-extra' : ''}">
-            <div class="card-header">
-              <span class="card-icon">${ex.icon}</span>
+            <button class="exercise-edit" ${n ? 'data-logged' : ''} aria-label="Edit ${ex.label} entries" onclick="openEntries('${ex.key}','count')">
               <span class="card-label">${ex.label}</span>
-              <span class="view-link" id="el_${ex.key}" onclick="openEntries('${ex.key}','count')">edit${n ? ` (${n})` : ''}</span>
-            </div>
-            <div class="total-line">
-              <span class="total-value" id="tv_${ex.key}">${total}</span><span class="total-unit">${unit}</span>
-            </div>
+              <span class="exercise-result"><span id="tv_${ex.key}">${total}</span> ${unit} · <span id="el_${ex.key}">${n ? n + (n === 1 ? ' set' : ' sets') : 'Edit'}</span></span>
+            </button>
             <div class="add-row">
-              <input type="number" min="0" placeholder="+ ${unit}" id="${ex.key}_in"
+              <input type="number" min="0" aria-label="${ex.label} ${unit}" inputmode="numeric" placeholder="+ ${unit}" id="${ex.key}_in"
                 onkeydown="if(event.key==='Enter')addCount('${ex.key}')">
               <button class="add-btn" onclick="addCount('${ex.key}')">Add</button>
             </div>
@@ -2582,8 +2894,7 @@
 
     // Completed fasts are recorded on the day they ENDED, so each day shows its own.
     function getDayFast(dk) {
-      let d; try { d = JSON.parse(localStorage.getItem('ht_' + dk) || 'null'); } catch (e) {}
-      return (d && d.if_done) ? d.if_done : null;
+      return getData('ht_' + dk).if_done || null;
     }
     function setDayFast(dk, fast) {
       let d = {}; try { d = JSON.parse(localStorage.getItem('ht_' + dk) || '{}'); } catch (e) {}
@@ -3063,8 +3374,69 @@
       { key: 'bodyfat', label: 'Body Fat', icon: '📊', unit: '%', step: '0.1' },
     ];
 
+    function isHealthEntry(e) {
+      if (e?.source === 'manual') return false;
+      return e?.source === 'apple_health' || /^hk\d+$/.test(e?.id);
+    }
+    function healthReadings(day) {
+      const rows = [];
+      for (const {key, label} of MEASURES) {
+        if (!Array.isArray(day[key])) continue;
+        for (const e of day[key]) {
+          if (isHealthEntry(e)) rows.push({label, at:e.importedAt || e.t, legacy:!e.importedAt});
+        }
+      }
+      if (day.sleep_time && day.sleep_time_imported_at) {
+        rows.push({label:'Bedtime', at:day.sleep_time_imported_at});
+      }
+      return rows.filter(r => Number.isFinite(r.at)).sort((a,b) => b.at - a.at);
+    }
+    function renderHealth() {
+      const rows = healthReadings(getData());
+      const latest = rows[0];
+      const stamp = at => new Date(at).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+      document.getElementById('healthStatus').textContent = latest
+        ? rows.length + (rows.length === 1 ? ' reading' : ' readings') +
+          (latest.legacy ? ' · Sampled ' : ' · Imported ') + stamp(latest.at)
+        : 'No imports for this day · Setup and sync';
+      if (!document.getElementById('healthPanel').open) return;
+      const history = document.getElementById('healthHistory');
+      const recent = [];
+      const date = new Date(currentDate);
+      for (let i = 0; i < 7; i++, date.setDate(date.getDate() - 1)) {
+        const dayRows = i ? healthReadings(getData('ht_' + dateKey(date))) : rows;
+        recent.push(...dayRows);
+      }
+      history.replaceChildren();
+      if (!recent.length) history.textContent = 'No Apple Health readings in this period.';
+      for (const row of recent.sort((a,b) => b.at - a.at)) {
+        const li = document.createElement('li');
+        const when = document.createElement('small');
+        when.textContent = (row.legacy ? 'Sampled ' : 'Imported ') + stamp(row.at);
+        li.append(row.label, when);
+        history.append(li);
+      }
+    }
+    async function refreshHealth() {
+      const feedback = document.getElementById('healthFeedback');
+      if (!syncConfigured()) { feedback.textContent = 'Cloud sync unavailable. Check your connection and reload.'; return; }
+      if (!currentUser) { openAuth(); return; }
+      const user = currentUser.id;
+      const button = document.getElementById('healthRefresh');
+      button.disabled = true;
+      feedback.textContent = 'Checking the cloud…';
+      let ok = false;
+      try { ok = await syncOnLogin(); }
+      catch (err) { console.warn('Refresh failed', err); }
+      finally { button.disabled = false; }
+      if (currentUser?.id !== user) return;
+      feedback.textContent = ok ? 'Cloud checked at ' + new Date().toLocaleTimeString() + '.'
+        : 'Couldn’t refresh all records. Check your connection and try again.';
+      renderHealth();
+    }
+
     function asOfMeta(last) {
-      return (last && last.t) ? 'as of ' + new Date(last.t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : 'no reading yet';
+      return (last && last.t) ? (isHealthEntry(last) ? 'Apple Health · ' : 'as of ') + new Date(last.t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : 'no reading yet';
     }
 
     function renderMeasures() {
@@ -3414,7 +3786,13 @@
     function updateEntry(id, field, val) {
       const arr = getEntries(modalKey);
       const e = arr.find(x => String(x.id) === String(id));
-      if (e) { e[field] = round(val); setEntries(modalKey, arr); render(); renderModalBody(); }
+      if (e) {
+        if (isHealthEntry(e) && e[field] !== round(val)) e.source = 'manual';
+        e[field] = round(val);
+        setEntries(modalKey, arr);
+        render();
+        renderModalBody();
+      }
     }
 
     // Cardio time is edited as two fields (min + sec) that recombine into decimal minutes.
@@ -4333,6 +4711,32 @@
       const head = sec.querySelector('.section-toggle');
       if (head) head.setAttribute('aria-expanded', String(!collapsed));
     }
+    // Highlight the section crossing below the sticky navigation.
+    const sectionLinks = Array.from(document.querySelectorAll('.section-nav button'));
+    const sections = sectionLinks.map(link => document.getElementById('sec-' + link.dataset.section));
+    let activeSection = -1;
+    function markSection() {
+      const bottom = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2;
+      let index = sections.length - 1;
+      if (!bottom) while (index > 0 && sections[index].getBoundingClientRect().top > 90) index--;
+      if (index === activeSection) return;
+      sectionLinks[activeSection]?.removeAttribute('aria-current');
+      activeSection = index;
+      const link = sectionLinks[index];
+      link.setAttribute('aria-current','location');
+      const nav = link.parentElement;
+      if (link.offsetLeft < nav.scrollLeft || link.offsetLeft + link.offsetWidth > nav.scrollLeft + nav.clientWidth) {
+        nav.scrollLeft = link.offsetLeft - (nav.clientWidth - link.offsetWidth) / 2;
+      }
+    }
+    window.addEventListener('scroll', markSection, {passive:true});
+    window.addEventListener('resize', markSection);
+    function jumpToSection(id) {
+      const section = document.getElementById('sec-' + id);
+      if (section.classList.contains('collapsed')) toggleSection(id);
+      section.querySelector('.section-toggle, button')?.focus({preventScroll:true});
+      section.scrollIntoView({block:'start'});
+    }
     function toggleSection(id) {
       const s = getCollapseState();
       s[id] = !s[id];
@@ -4396,10 +4800,15 @@
       }
     }
 
-    function render() {
+    function render() { withDaySnapshot(renderDay); }
+    function renderDay() {
       document.getElementById('dateDisplay').textContent = formatDate(currentDate);
+      document.getElementById('dateDetail').textContent = currentDate.toLocaleDateString('en-US',
+        isToday() || formatDate(currentDate) === 'Yesterday' ? { weekday:'long', month:'short', day:'numeric' } : { year:'numeric' });
+      safeRender('health', renderHealth);
       const todayBtn = document.getElementById('todayBtn');
-      if (todayBtn) todayBtn.style.display = isToday() ? 'none' : '';
+      todayBtn.style.display = isToday() ? 'none' : '';
+      todayBtn.parentElement.classList.toggle('past-day', !isToday());
       safeRender('exercise', renderExercises);
       safeRender('cardio', renderCardio);
       safeRender('intake', renderIntake);
@@ -4459,6 +4868,7 @@
 
     applyTheme();
     render();
+    markSection();
 
     // IF ticker is UI-only (no writes) — safe to start immediately.
     setInterval(updateIFLive, 1000);
