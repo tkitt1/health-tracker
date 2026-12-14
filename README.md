@@ -16,7 +16,7 @@ A simple, self-contained daily habit & health tracker. Single `index.html` file 
 
 Open **Apple Health** above the section navigation. **Run Shortcut** launches a previously configured iPhone shortcut named **Sync Health to Tracker**. **Refresh** checks the signed-in Supabase account. Recent imports cover the selected day and the six preceding days. Legacy entries show the sample time when an import timestamp is unavailable.
 
-See the [setup and daily automation guide](apple-health-import.md). The updated import function needs a separate deployment and account-specific secrets. The web app does not read HealthKit directly or write back to Apple Health.
+See the [setup and daily automation guide](apple-health-import.md). Sign in and select **Create shortcut key** to pair an iPhone. Use **Revoke key** to disconnect it. The web app does not read HealthKit directly or write back to Apple Health.
 
 ## Local tests
 

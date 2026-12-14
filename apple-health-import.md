@@ -2,15 +2,18 @@
 
 An iPhone Shortcut reads the Health samples you allow and sends them to the existing `health-import` Supabase function. The tracker’s Apple Health panel can open the shortcut, refresh the tracker, and show recent imports. It does not read Health directly. Sleep **score** is not imported; `sleep_time` is a bedtime, not a duration.
 
-This guide describes the updated local function. It must be deployed separately before its new validation and import-history behavior is available; this guide does not deploy it. Use only your own Health data and tracker account.
+## Pair your iPhone
 
-## Before you start
+1. In Safari, sign in to [the tracker](https://tkitt1.github.io/health-tracker/) and open **Apple Health**. Tap **Create shortcut key**, then **Copy key**. The key disappears after two minutes or when the panel closes. Only its SHA-256 hash is stored on the server.
+2. [Download the signed shortcut](https://github.com/tkitt1/health-tracker/releases/download/apple-health-v1/Sync.Health.to.Tracker.shortcut), open it in Files and paste the key into the import prompt. Name it **Sync Health to Tracker**. Keep the configured shortcut private.
+3. Run it in Shortcuts and approve access to the data you want to send. The starter looks for the latest resting heart rate and respiratory rate. Check the notification for each available reading, then tap **Refresh** in the tracker. Check the sample date and values before scheduling daily runs.
+4. One paired key is active per account. **Revoke key** stops imports with that key. Creating a replacement requires confirmation. If you replace it, update the Text action in Shortcuts. Previously configured legacy server secrets are independent.
 
-- Check Health contains the measurements you want. A watch, scale, blood-pressure cuff, or another app may be needed for particular types; an iPhone alone does not guarantee any sample.
-- Confirm the existing function at `https://ztxrnqmpbgkzqjzehgke.supabase.co/functions/v1/health-import` is configured for your account. Its server-side `HEALTH_USER_ID` must be your tracker user ID, and `HEALTH_IMPORT_SECRET` must be a long, random, private value. Keep `SUPABASE_SERVICE_ROLE_KEY` and all Supabase secret keys on the server; never put them in a Shortcut.
-- The Shortcut must contain the same `HEALTH_IMPORT_SECRET`. Anyone with it can submit readings to the configured account. Keep the Shortcut private, protect your iPhone and backups, and do not share screenshots or exports containing it. If exposed, rotate it in the function’s secrets and update the Shortcut.
-- **Gateway authentication.** The default Supabase JWT check rejects a publishable key alone. This standalone Shortcut relies on the function’s private import secret. For that setup, the deployment owner must review the handler, set a strong random secret, and configure `verify_jwt = false` **only for `health-import`**. The handler then checks the secret before accessing data. Anyone can reach its public URL. Leave other functions unchanged. If you keep JWT verification enabled, this Shortcut needs an additional valid, refreshed user JWT. A publishable key cannot replace it. See [Supabase’s authorization guide](https://supabase.com/docs/guides/functions/auth).
-- **Deployment checklist.** In the correct Supabase project, update the `health-import` Edge Function using [the local handler](supabase/functions/health-import/index.ts). Confirm its secrets and gateway settings above. Before sending health data, test with an empty readings list. An incorrect secret should return 401 and the correct secret should return zero insertions. Do not test against a live project without authorization.
+For automatic runs see Step 3 below. The manual instructions below are for customizing the shortcut. Use your paired key as the secret. The deployed handler accepts ISO 8601 timestamps with an offset or Unix milliseconds.
+
+## For self-hosted deployments
+
+Apply the health_shortcut_keys migration before deploying the health-import function. It authenticates import keys itself, so configure `verify_jwt = false` only for this function. Keep service credentials on the server. Legacy shortcuts can still use `HEALTH_IMPORT_SECRET` with `HEALTH_USER_ID`. The standalone shortcut requires no account JWT. See [Supabase’s authorization guide](https://supabase.com/docs/guides/functions/auth).
 
 ## 1. Create the Shortcut
 

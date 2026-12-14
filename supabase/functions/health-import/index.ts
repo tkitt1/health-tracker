@@ -96,9 +96,26 @@ Deno.serve(async (req) => {
   let body: any;
   try { body = await req.json(); } catch { return json({ error: 'invalid JSON' }, 400); }
 
-  if (!IMPORT_SECRET) return json({ error: 'import is not configured' }, 503);
-  if (!body || body.secret !== IMPORT_SECRET) return json({ error: 'unauthorized' }, 401);
-  if (!TARGET_USER_ID) return json({ error: 'HEALTH_USER_ID not configured' }, 500);
+  let userId: string;
+  if (IMPORT_SECRET && body?.secret === IMPORT_SECRET) {
+    if (!TARGET_USER_ID) return json({ error: 'HEALTH_USER_ID not configured' }, 500);
+    userId = TARGET_USER_ID;
+  } else if (typeof body?.secret === 'string' && /^htk_[a-f0-9]{64}$/.test(body.secret)) {
+    try {
+      const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(body.secret));
+      const hash = Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('');
+      const { data, error } = await admin.from('health_shortcut_keys')
+        .select('user_id').eq('key_hash', hash).maybeSingle();
+      if (error) return json({ error: 'authentication unavailable' }, 503);
+      if (!data?.user_id) return json({ error: 'unauthorized' }, 401);
+      userId = data.user_id;
+    } catch {
+      return json({ error: 'authentication unavailable' }, 503);
+    }
+  } else {
+    if (!IMPORT_SECRET) return json({ error: 'import is not configured' }, 503);
+    return json({ error: 'unauthorized' }, 401);
+  }
 
   if (!Array.isArray(body.readings)) return json({ error: 'readings must be an array' }, 400);
   const readings = body.readings;
@@ -120,7 +137,7 @@ Deno.serve(async (req) => {
     for (let attempt = 0; attempt < 4; attempt++) {
       try {
         const { data: rows, error: readError } = await admin.from('tracker_data')
-          .select('value,updated_at').eq('user_id', TARGET_USER_ID).eq('key', key).limit(1);
+          .select('value,updated_at').eq('user_id', userId).eq('key', key).limit(1);
         if (readError || !Array.isArray(rows)) return json({ error: 'failed to read day', inserted, skipped }, 500);
         const row = rows?.[0];
         let day: Record<string, any> = {};
@@ -160,13 +177,13 @@ Deno.serve(async (req) => {
           // Both writers advance the row version by at least one millisecond.
           // Never put the health record itself in the REST URL or request logs.
           let query = admin.from('tracker_data').update({ value, updated_at: updatedAt })
-            .eq('user_id', TARGET_USER_ID).eq('key', key);
+            .eq('user_id', userId).eq('key', key);
           query = row.updated_at === null ? query.is('updated_at', null) : query.eq('updated_at', row.updated_at);
           const { data: updated, error: writeError } = await query.select('key');
           if (writeError) return json({ error: 'failed to write day', inserted, skipped }, 500);
           if (!updated?.length) continue;
         } else {
-          const { error: writeError } = await admin.from('tracker_data').insert({ user_id: TARGET_USER_ID, key, value, updated_at: updatedAt });
+          const { error: writeError } = await admin.from('tracker_data').insert({ user_id: userId, key, value, updated_at: updatedAt });
           if (writeError?.code === '23505') continue;
           if (writeError) return json({ error: 'failed to write day', inserted, skipped }, 500);
         }

@@ -190,6 +190,12 @@
     .health-actions a { background:var(--health); color:#102323; }
     .light .health-actions a { color:white; }
     .health-actions button:disabled { opacity:.6; cursor:wait; }
+    #shortcutSetup { margin:14px 0; padding:14px 0; border-block:1px solid var(--border); }
+    #shortcutSetup a { color:var(--health); font-weight:600; }
+    #shortcutSetup .health-actions { margin:8px 0; }
+    #shortcutSetup button:first-child { background:var(--health); color:#102323; }
+    .light #shortcutSetup button:first-child { color:white; }
+    #shortcutKey { width:100%; min-width:0; padding:10px; font:16px monospace; }
     #healthFeedback { color:var(--text-muted); }
     .health-body h3 { margin-top:16px; font-size:1rem; }
     #healthHistory { margin:10px 0; max-height:210px; overflow:auto; }
@@ -1437,7 +1443,7 @@
         <button onclick="changeDate(1)" aria-label="Next day">&#8250;</button>
         <button class="today-btn" id="todayBtn" onclick="goToToday()" title="Back to today" style="display:none">Today</button>
       </div>
-      <details id="healthPanel" ontoggle="if(this.open) renderHealth()">
+      <details id="healthPanel" ontoggle="if(this.open) renderHealth(); else clearShortcutKey()">
         <summary>
           <svg width="25" height="25" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21C9 18 2 14 2 8a5.5 5.5 0 0 1 10-3 5.5 5.5 0 0 1 10 3c0 6-7 10-10 13Z"/></svg>
           <span>Apple Health<small id="healthStatus"></small></span>
@@ -1451,14 +1457,32 @@
             <button onclick="jumpToSection('measures')">View vitals</button>
           </div>
           <p id="healthFeedback" role="status"></p>
+          <div id="shortcutSetup" hidden>
+            <strong>Pair your iPhone</strong>
+            <p>Create a private key here, then paste it into Shortcuts when prompted. Anyone with the key can add readings to your account.</p>
+            <div class="health-actions">
+              <button id="createShortcutKey" onclick="manageShortcutKey(false)">Create shortcut key</button>
+              <button id="revokeShortcutKey" onclick="manageShortcutKey(true)">Revoke key</button>
+            </div>
+            <div id="shortcutResult" hidden>
+              <input id="shortcutKey" aria-label="Private shortcut key" readonly autocomplete="off" spellcheck="false" autocapitalize="off">
+              <div class="health-actions">
+                <button onclick="copyShortcutKey()">Copy key</button>
+                <button onclick="clearShortcutKey()">Hide key</button>
+              </div>
+              <small>Shown once for two minutes. Hiding it keeps the key active.</small>
+            </div>
+            <p id="shortcutMessage" role="status"></p>
+            <a href="https://github.com/tkitt1/health-tracker/releases/download/apple-health-v1/Sync.Health.to.Tracker.shortcut">Download iPhone shortcut</a>
+          </div>
           <h3>Recent imports</h3>
           <small>Seven days ending on the selected date</small>
           <ul id="healthHistory"></ul>
           <details class="health-help">
             <summary>Set up Apple Health</summary>
             <ol>
-              <li>Sign in to the tracker. The private health-import function must be configured for the same account.</li>
-              <li>On iPhone, create <strong>Sync Health to Tracker</strong> in Shortcuts. Allow only the Health samples you want to share. Keep the import secret in the shortcut.</li>
+              <li>On your iPhone, sign in to this tracker. Tap Create shortcut key, then Copy key.</li>
+              <li>Download the shortcut above. Open it in Files, paste the key when prompted, and name it <strong>Sync Health to Tracker</strong>. Allow the Health samples you want to share.</li>
               <li>Test one reading, then use Refresh. To sync daily, schedule the shortcut in Automation → Time of Day.</li>
             </ol>
             <a href="apple-health-import.md" target="_blank" rel="noopener">Open the detailed setup guide</a>
@@ -2245,7 +2269,86 @@
     }
     function hasPasskey() { return localStorage.getItem('ht_passkey_added') === '1'; }
 
+    // Only the digest goes to the pairing table. Never persist the key in
+    // localStorage, sync metadata, the URL, or an account-independent cache.
+    let shortcutTimer, shortcutOperation = 0;
+    function clearShortcutKey() {
+      shortcutOperation++;
+      clearTimeout(shortcutTimer);
+      document.getElementById('shortcutKey').value = '';
+      document.getElementById('shortcutResult').hidden = true;
+      document.getElementById('shortcutMessage').textContent = '';
+    }
+    window.addEventListener('pagehide', clearShortcutKey);
+
+    async function manageShortcutKey(revoke) {
+      const user = currentUser?.id;
+      const create = document.getElementById('createShortcutKey');
+      const remove = document.getElementById('revokeShortcutKey');
+      if (!sb || !user || create.disabled) return;
+      if (revoke && !confirm('Stop imports from this paired shortcut? Existing readings will stay in the tracker.')) return;
+      clearShortcutKey();
+      const operation = shortcutOperation;
+      const active = () => currentUser?.id === user && operation === shortcutOperation;
+      const status = document.getElementById('shortcutMessage');
+      create.disabled = remove.disabled = true;
+      status.textContent = revoke ? 'Revoking key…' : 'Creating key…';
+      const table = () => sb.from('health_shortcut_keys');
+      try {
+        if (revoke) {
+          const result = await table().delete().eq('user_id', user).select('user_id');
+          if (result.error) throw result.error;
+          if (active()) status.textContent = result.data?.length ? 'Shortcut key revoked.' : 'No paired key found.';
+          return;
+        }
+        const hex = bytes => Array.from(bytes, b => b.toString(16).padStart(2,'0')).join('');
+        const key = 'htk_' + hex(crypto.getRandomValues(new Uint8Array(32)));
+        const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(key));
+        if (!active()) return;
+        const key_hash = hex(new Uint8Array(digest));
+        let result = await table().insert({user_id:user, key_hash}).select('user_id,key_hash').single();
+        if (!active()) return;
+        if (result.error?.code === '23505') {
+          if (!confirm('Replace your existing shortcut key? The previous key will stop working immediately.')) {
+            status.textContent = 'Existing key kept.';
+            return;
+          }
+          result = await table().update({key_hash}).eq('user_id',user).select('user_id,key_hash').single();
+        }
+        if (!active()) return;
+        if (result.error || result.data?.user_id !== user || result.data.key_hash !== key_hash) throw new Error('Unverified key');
+        document.getElementById('shortcutKey').value = key;
+        document.getElementById('shortcutResult').hidden = false;
+        status.textContent = 'Copy the key before opening the shortcut.';
+        shortcutTimer = setTimeout(clearShortcutKey, 120000);
+      } catch {
+        if (active()) status.textContent = 'Could not verify the change. Check your connection and sign in again before retrying.';
+      } finally {
+        create.disabled = remove.disabled = false;
+      }
+    }
+
+    async function copyShortcutKey() {
+      const field = document.getElementById('shortcutKey');
+      if (!field.value || !currentUser) return;
+      const operation = shortcutOperation;
+      const status = document.getElementById('shortcutMessage');
+      try {
+        await navigator.clipboard.writeText(field.value);
+        if (operation === shortcutOperation) status.textContent = 'Copied. Paste into the shortcut setup prompt.';
+      } catch {
+        if (operation !== shortcutOperation) return;
+        field.focus();
+        field.select();
+        status.textContent = 'Select Copy on your device, then paste into Shortcuts.';
+      }
+    }
+
     function updateAuthBar() {
+      const setup = document.getElementById('shortcutSetup');
+      if (setup.dataset.owner !== (currentUser?.id || '')) clearShortcutKey();
+      setup.dataset.owner = currentUser?.id || '';
+      setup.hidden = !currentUser || !sb;
       const el = document.getElementById('authBar');
       const feedback = document.getElementById('healthFeedback');
       if (feedback && !currentUser) feedback.textContent = syncConfigured()
